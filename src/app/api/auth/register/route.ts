@@ -17,7 +17,7 @@ const BUSINESS_TYPES = [
 
 const registerSchema = z
   .object({
-    email: z.string().email(),
+    email: z.string().trim().email(),
     password: z.string().min(6),
     name: z.string().min(2),
     role: z.enum(["ORGANIZER", "VENDOR"]),
@@ -48,6 +48,18 @@ const registerSchema = z
     }
   });
 
+/** The register form shows an "account already exists" box for this response. */
+function emailTaken(verified: boolean) {
+  return NextResponse.json(
+    {
+      error: "An account with this email already exists.",
+      code: "EMAIL_TAKEN",
+      verified,
+    },
+    { status: 409 }
+  );
+}
+
 export async function POST(req: Request) {
   try {
     const body = await req.json();
@@ -62,15 +74,14 @@ export async function POST(req: Request) {
       category,
     } = registerSchema.parse(body);
 
-    const existingUser = await prisma.user.findUnique({
-      where: { email },
+    // Email already registered? (ignores upper/lower case, so Ali@x.com = ali@x.com)
+    const existingUser = await prisma.user.findFirst({
+      where: { email: { equals: email, mode: "insensitive" } },
+      select: { emailVerified: true },
     });
 
     if (existingUser) {
-      return NextResponse.json(
-        { error: "User already exists" },
-        { status: 400 }
-      );
+      return emailTaken(Boolean(existingUser.emailVerified));
     }
 
     const passwordHash = await hash(password, 12);
@@ -129,6 +140,10 @@ export async function POST(req: Request) {
         { error: error.issues[0]?.message ?? "Invalid input", issues: error.issues },
         { status: 400 }
       );
+    }
+    // Two sign-ups with the same email at the same moment: the database's unique rule catches it
+    if ((error as { code?: string } | null)?.code === "P2002") {
+      return emailTaken(false);
     }
     console.error("Registration error:", error);
     return NextResponse.json(

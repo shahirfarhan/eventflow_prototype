@@ -336,7 +336,7 @@ export const POLICY_PARTS: PolicyPart[] = [
   {
     "id": "part-4",
     "part": "Part 4",
-    "title": "Payment Policy",
+    "title": "Payment Policy (Applicable when paynet system has been embedded on the platform)",
     "sections": [
       {
         "number": "4.1",
@@ -346,7 +346,7 @@ export const POLICY_PARTS: PolicyPart[] = [
             "type": "ol",
             "items": [
               "A Planner pays the full Booking amount (or an agreed deposit) into the Platform at the time of Booking confirmation. Funds are held by our licensed payment partner pending event completion.",
-              "Funds are released to the Vendor [insert timing, e.g. 24–48 hours after the event date], less the Platform Fee, provided no dispute has been raised.",
+              "Funds are released to the Vendor after the event date, depending on payment network provided's schedule, less the Platform Fee, provided no dispute has been raised.",
               "For Bookings paid via deposit, the balance is due 7 days before the event and is auto-charged to the Planner's saved payment method unless otherwise agreed."
             ]
           }
@@ -371,7 +371,7 @@ export const POLICY_PARTS: PolicyPart[] = [
         "blocks": [
           {
             "type": "p",
-            "text": "Gaffers charges a commission of [insert %, e.g. 10–15%] of the Booking value, deducted from the Vendor's payout. Planners may additionally be charged a payment processing fee of [insert %] shown at checkout. The applicable rate is disclosed before Booking confirmation."
+            "text": "Gaffers charges a commission of 5-10% depending on the booking value, deducted from the Vendor's payout. Planners may additionally be charged a payment processing fee of [insert %] shown at checkout. The applicable rate is disclosed before Booking confirmation."
           }
         ]
       },
@@ -381,7 +381,7 @@ export const POLICY_PARTS: PolicyPart[] = [
         "blocks": [
           {
             "type": "p",
-            "text": "Vendor payouts are processed on a [insert cadence, e.g. weekly] cycle to the bank account verified during onboarding. A Vendor can track pending and completed payouts in their dashboard."
+            "text": "Vendor payouts depends on the payment network provider's cade cycle. A Vendor can track pending and completed payouts in their dashboard."
           }
         ]
       },

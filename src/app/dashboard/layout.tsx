@@ -1,91 +1,7 @@
-// import { auth } from "@/auth";
-// import { redirect } from "next/navigation";
-// import DashboardNav from "./dashboard-nav";
-
-// export default async function DashboardLayout({
-//   children,
-// }: {
-//   children: React.ReactNode;
-// }) {
-//   const session = await auth();
-
-//   if (!session?.user) {
-//     redirect("/login");
-//   }
-
-//   const role = session.user.role;
-
-//   return (
-//     <div className="flex h-screen bg-gray-100">
-//       <aside className="w-64 bg-white shadow-md hidden md:block">
-//         {/* <div className="p-6 border-b">
-//           <div className="text-xl font-bold">EventFlow</div>
-//           <div className="text-sm text-gray-500 mt-1 capitalize">{role.toLowerCase()}</div>
-//         </div> */}
-//         {/* <DashboardNav role={role} /> */}
-//       </aside>
-//       <main className="flex-1 overflow-y-auto p-8">
-//         {children}
-//       </main>
-//     </div>
-//   );
-// }
-//----
-
-
-// import type { Metadata, Viewport } from 'next'
-// import '../globals.css'
-
-// export const metadata: Metadata = {
-//   title: 'Gaffers — Event Dashboard',
-//   description: 'Plan your events and book vendors with Gaffers.',
-//   generator: 'v0.app',
-//   icons: {
-//     icon: [
-//       {
-//         url: '/icon-light-32x32.png',
-//         media: '(prefers-color-scheme: light)',
-//       },
-//       {
-//         url: '/icon-dark-32x32.png',
-//         media: '(prefers-color-scheme: dark)',
-//       },
-//       {
-//         url: '/icon.svg',
-//         type: 'image/svg+xml',
-//       },
-//     ],
-//     apple: '/apple-icon.png',
-//   },
-// }
-
-// export const viewport: Viewport = {
-//   colorScheme: 'light dark',
-//   themeColor: [
-//     { media: '(prefers-color-scheme: light)', color: 'white' },
-//     { media: '(prefers-color-scheme: dark)', color: 'black' },
-//   ],
-// }
-
-// export default function DashboardLayout({
-//   children,
-// }: Readonly<{
-//   children: React.ReactNode
-// }>) {
-//   return (
-//     <html lang="en">
-//       <body className="antialiased">
-//         {children}
-//         {process.env.NODE_ENV === 'production'}
-//       </body>
-//     </html>
-//   )
-// }
-
-// --------------
-
-
 import type { Metadata, Viewport } from "next"
+import { auth } from "@/auth"
+import { prisma } from "@/lib/prisma"
+import { VendorPhotoGate } from "@/components/dashboard/vendor-photo-gate"
 
 export const metadata: Metadata = {
   title: "Gaffers — Event Dashboard",
@@ -118,10 +34,37 @@ export const viewport: Viewport = {
   ],
 }
 
-export default function DashboardLayout({
+const MIN_PHOTOS = 3
+
+/**
+ * Wraps every /dashboard page.
+ * Vendors with fewer than 3 photos can only use /dashboard/profile until they add them.
+ * Planners and admins are not affected.
+ */
+export default async function DashboardLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  return <>{children}</>
+  const session = await auth()
+
+  if (session?.user?.role !== "VENDOR" || !session.user.id) {
+    return <>{children}</>
+  }
+
+  const profile = await prisma.vendorProfile.findUnique({
+    where: { userId: session.user.id },
+    select: { imageUrl: true, galleryImages: true },
+  })
+
+  // Main photo + the rest; a vendor with no profile yet has 0
+  const photoCount = new Set(
+    [profile?.imageUrl, ...(profile?.galleryImages ?? [])].filter(Boolean)
+  ).size
+
+  return (
+    <VendorPhotoGate photoCount={photoCount} min={MIN_PHOTOS}>
+      {children}
+    </VendorPhotoGate>
+  )
 }

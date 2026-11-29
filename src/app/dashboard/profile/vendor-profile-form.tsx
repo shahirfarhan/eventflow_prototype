@@ -1,111 +1,3 @@
-// 'use client'
-
-// import { useState } from 'react'
-// import { useForm } from 'react-hook-form'
-// import { zodResolver } from '@hookform/resolvers/zod'
-// import { z } from 'zod'
-// import { Button } from '@/components/ui/button'
-// import { Input } from '@/components/ui/input'
-// import { Label } from '@/components/ui/label'
-// import { Textarea } from '@/components/ui/textarea'
-// import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
-// import { toast } from 'sonner'
-
-// const profileSchema = z.object({
-//   businessName: z.string().min(2, 'Business name must be at least 2 characters'),
-//   description: z.string().optional(),
-//   category: z.string().min(2, 'Category is required'),
-//   location: z.string().min(2, 'Location is required'),
-// })
-
-// type ProfileFormValues = z.infer<typeof profileSchema>
-
-// interface ProfileFormProps {
-//   initialData: {
-//     businessName: string
-//     description?: string | null
-//     category: string
-//     location: string
-//   }
-// }
-
-// export default function ProfileForm({ initialData }: ProfileFormProps) {
-//   const [isLoading, setIsLoading] = useState(false)
-//   const { register, handleSubmit, formState: { errors } } = useForm<ProfileFormValues>({
-//     resolver: zodResolver(profileSchema),
-//     defaultValues: {
-//       businessName: initialData.businessName,
-//       description: initialData.description || '',
-//       category: initialData.category,
-//       location: initialData.location,
-//     }
-//   })
-
-//   const onSubmit = async (data: ProfileFormValues) => {
-//     setIsLoading(true)
-//     try {
-//       const response = await fetch('/api/vendor/profile', {
-//         method: 'PUT',
-//         headers: { 'Content-Type': 'application/json' },
-//         body: JSON.stringify(data),
-//       })
-
-//       if (!response.ok) {
-//         throw new Error('Failed to update profile')
-//       }
-
-//       toast.success('Profile updated successfully')
-//     } catch (error) {
-//       toast.error('Something went wrong')
-//     } finally {
-//       setIsLoading(false)
-//     }
-//   }
-
-//   return (
-//     <Card>
-//       <CardHeader>
-//         <CardTitle>Business Profile</CardTitle>
-//         <CardDescription>
-//           Manage your public business profile information.
-//         </CardDescription>
-//       </CardHeader>
-//       <form onSubmit={handleSubmit(onSubmit)}>
-//         <CardContent className="space-y-4">
-//           <div className="space-y-2">
-//             <Label htmlFor="businessName">Business Name</Label>
-//             <Input id="businessName" {...register('businessName')} />
-//             {errors.businessName && <p className="text-red-500 text-sm">{errors.businessName.message}</p>}
-//           </div>
-          
-//           <div className="space-y-2">
-//             <Label htmlFor="category">Category</Label>
-//             <Input id="category" {...register('category')} placeholder="e.g. Photography, Catering" />
-//             {errors.category && <p className="text-red-500 text-sm">{errors.category.message}</p>}
-//           </div>
-
-//           <div className="space-y-2">
-//             <Label htmlFor="location">Location</Label>
-//             <Input id="location" {...register('location')} placeholder="e.g. New York, NY" />
-//             {errors.location && <p className="text-red-500 text-sm">{errors.location.message}</p>}
-//           </div>
-
-//           <div className="space-y-2">
-//             <Label htmlFor="description">Description</Label>
-//             <Textarea id="description" {...register('description')} placeholder="Describe your services..." />
-//             {errors.description && <p className="text-red-500 text-sm">{errors.description.message}</p>}
-//           </div>
-//         </CardContent>
-//         <CardFooter>
-//           <Button disabled={isLoading}>
-//             {isLoading ? 'Saving...' : 'Save Changes'}
-//           </Button>
-//         </CardFooter>
-//       </form>
-//     </Card>
-//   )
-// }
-
 "use client"
 
 import { useMemo, useRef, useState } from "react"
@@ -131,6 +23,7 @@ import { SOCIAL_PLATFORMS, type SocialKey } from "@/lib/social-links"
 import { SocialIcon } from "@/components/social-links"
 
 const MAX_PHOTOS = 8
+const MIN_PHOTOS = 3
 const MAX_FILE_MB = 5
 
 type FormValues = {
@@ -316,6 +209,14 @@ export default function VendorProfileForm({
     e.preventDefault()
     setError(null)
 
+    if (values.photos.length < MIN_PHOTOS) {
+      const msg = `Please add at least ${MIN_PHOTOS} photos (you have ${values.photos.length}).`
+      setError(msg)
+      toast.error(msg)
+      document.getElementById("photos")?.scrollIntoView({ behavior: "smooth", block: "start" })
+      return
+    }
+
     if (emailChanged && !currentPassword) {
       setError("Enter your current password to change your email")
       return
@@ -382,13 +283,13 @@ export default function VendorProfileForm({
   return (
     <form onSubmit={onSubmit} style={{ display: "grid", gap: 24 }}>
       {/* ================= PHOTOS ================= */}
-      <Card>
+      <Card id="photos" style={{ scrollMarginTop: 96 }}>
         <CardHeader>
           <CardTitle>Photos</CardTitle>
           <CardDescription>
-            Add up to {MAX_PHOTOS} photos. They appear at the top of your public page, and the
-            first one is your main photo (also shown on vendor cards). Use the arrows to change
-            the order.
+            Add {MIN_PHOTOS} to {MAX_PHOTOS} photos ({MIN_PHOTOS} required). They appear at the
+            top of your public page, and the first one is your main photo (also shown on vendor
+            cards). Use the arrows to change the order.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -400,8 +301,16 @@ export default function VendorProfileForm({
               marginBottom: 12,
             }}
           >
-            <span className="text-xs text-muted-foreground">
-              {values.photos.length}/{MAX_PHOTOS}
+            <span
+              className={
+                values.photos.length < MIN_PHOTOS
+                  ? "text-xs font-semibold text-red-600"
+                  : "text-xs text-muted-foreground"
+              }
+            >
+              {values.photos.length < MIN_PHOTOS
+                ? `${values.photos.length}/${MAX_PHOTOS} · at least ${MIN_PHOTOS} needed`
+                : `${values.photos.length}/${MAX_PHOTOS}`}
             </span>
           </div>
 

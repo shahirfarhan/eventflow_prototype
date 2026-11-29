@@ -12,7 +12,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import Link from 'next/link'
 import { toast } from 'sonner'
-import { CalendarHeart, Store, MailCheck, ChevronDown } from 'lucide-react'
+import { CalendarHeart, Store, MailCheck, ChevronDown, UserCheck } from 'lucide-react'
 import ResendVerificationButton from '@/components/resend-verification-button'
 import { TermsDialog } from '@/components/terms-dialog'
 import { PasswordChecklist } from '@/components/password-checklist'
@@ -108,6 +108,8 @@ export default function RegisterForm() {
     isVendor: boolean
     emailSent: boolean
   } | null>(null)
+  // Set when the email is already registered (verified = they can just sign in)
+  const [emailTaken, setEmailTaken] = useState<{ email: string; verified: boolean } | null>(null)
 
   const {
     register,
@@ -116,6 +118,7 @@ export default function RegisterForm() {
     setValue,
     watch,
     clearErrors,
+    setError,
   } = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
     defaultValues: {
@@ -131,11 +134,17 @@ export default function RegisterForm() {
   // For the live password checklist
   const password = watch('password') ?? ''
 
+  // Hide the "already registered" notice as soon as they change the email
+  const emailValue = watch('email') ?? ''
+  const showTaken =
+    emailTaken && emailValue.trim().toLowerCase() === emailTaken.email.trim().toLowerCase()
+
   const selectedRole = watch('role')
   const isVendor = selectedRole === 'VENDOR'
 
   const onSubmit = async (data: RegisterFormValues) => {
     setIsLoading(true)
+    setEmailTaken(null)
     try {
       const response = await fetch('/api/auth/register', {
         method: 'POST',
@@ -144,6 +153,14 @@ export default function RegisterForm() {
       })
 
       const result = await response.json().catch(() => null)
+
+      // Email already has an account: show it on the email field instead of a toast
+      if (response.status === 409 || result?.code === 'EMAIL_TAKEN') {
+        setEmailTaken({ email: data.email, verified: result?.verified !== false })
+        setError('email', { type: 'server', message: 'An account with this email already exists.' })
+        document.getElementById('email')?.focus()
+        return
+      }
 
       if (!response.ok) {
         throw new Error(result?.error || 'Registration failed')
@@ -295,6 +312,43 @@ export default function RegisterForm() {
               />
               {errors.email && <p className="text-red-500 text-sm">{errors.email.message}</p>}
             </div>
+
+            {showTaken && emailTaken && (
+              <div
+                role="alert"
+                className="flex gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-900 sm:col-span-2"
+              >
+                <UserCheck className="mt-0.5 h-4 w-4 shrink-0" />
+                <div className="min-w-0">
+                  <p className="font-semibold">An account with this email already exists</p>
+                  {emailTaken.verified ? (
+                    <>
+                      <p className="mt-0.5 leading-relaxed">
+                        Sign in instead, or reset your password if you&apos;ve forgotten it.
+                      </p>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <Button asChild size="sm" className="h-9">
+                          <Link href="/login">Sign in</Link>
+                        </Button>
+                        <Button asChild size="sm" variant="outline" className="h-9 bg-background">
+                          <Link href="/forgot-password">Forgot password?</Link>
+                        </Button>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <p className="mt-0.5 leading-relaxed">
+                        It hasn&apos;t been verified yet. We can send the verification link again.
+                      </p>
+                      <ResendVerificationButton
+                        email={emailTaken.email}
+                        className="mt-3 h-9 bg-background"
+                      />
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
 
             <div className="grid gap-2">
               <Label htmlFor="phoneNumber">Phone Number</Label>

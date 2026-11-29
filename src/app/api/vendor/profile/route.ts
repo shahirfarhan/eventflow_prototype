@@ -14,6 +14,8 @@ import {
 
 // 8 photos in total: 1 main photo (imageUrl) + up to 7 more (galleryImages)
 const MAX_GALLERY = 7
+// At least 3 photos in total (main photo + 2 more)
+const MIN_PHOTOS = 3
 
 // Uploaded images come back from /api/upload as full links (or site paths)
 const imageUrl = z
@@ -83,6 +85,15 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ error: first?.message ?? "Invalid details" }, { status: 400 })
   }
   const data = parsed.data
+
+  // Photos: at least MIN_PHOTOS in total (the main photo counts as one)
+  const photoCount = new Set([...(data.imageUrl ? [data.imageUrl] : []), ...data.galleryImages]).size
+  if (photoCount < MIN_PHOTOS) {
+    return NextResponse.json(
+      { error: `Please add at least ${MIN_PHOTOS} photos (you have ${photoCount}).` },
+      { status: 400 }
+    )
+  }
 
   // Links: turn handles into full links and reject links to the wrong site
   let website: string | null
