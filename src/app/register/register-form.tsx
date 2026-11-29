@@ -27,7 +27,7 @@ const MALAYSIAN_STATES = [
 
 const BUSINESS_TYPES = [
   'Photography', 'Venues', 'Food Catering', 'Decorations & Venue Setup',
-  'Entertainment', 'Logistics', 'Guest Management', 'Attire & Styling',
+  'Entertainment', 'Logistics', 'Guest Management', 'Attire & Styling', "Gift"
 ]
 
 const registerSchema = z
