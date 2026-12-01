@@ -38,7 +38,8 @@ const MIN_PHOTOS = 3
 
 /**
  * Wraps every /dashboard page.
- * Vendors with fewer than 3 photos can only use /dashboard/profile until they add them.
+ * Vendors with fewer than 3 photos see their dashboard greyed out, with a popup
+ * to upload photos (Profile settings stays fully usable).
  * Planners and admins are not affected.
  */
 export default async function DashboardLayout({
@@ -57,13 +58,13 @@ export default async function DashboardLayout({
     select: { imageUrl: true, galleryImages: true },
   })
 
-  // Main photo + the rest; a vendor with no profile yet has 0
-  const photoCount = new Set(
-    [profile?.imageUrl, ...(profile?.galleryImages ?? [])].filter(Boolean)
-  ).size
+  // Main photo first, then the rest; a vendor with no profile yet has none
+  const photos = Array.from(
+    new Set([profile?.imageUrl, ...(profile?.galleryImages ?? [])].filter(Boolean) as string[])
+  )
 
   return (
-    <VendorPhotoGate photoCount={photoCount} min={MIN_PHOTOS}>
+    <VendorPhotoGate photos={photos} min={MIN_PHOTOS}>
       {children}
     </VendorPhotoGate>
   )
