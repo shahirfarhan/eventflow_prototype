@@ -221,7 +221,9 @@ export const BookingScalarFieldEnum = {
   updatedAt: 'updatedAt',
   paymentReceiptUrl: 'paymentReceiptUrl',
   paymentSubmittedAt: 'paymentSubmittedAt',
-  paymentVerifiedAt: 'paymentVerifiedAt'
+  paymentVerifiedAt: 'paymentVerifiedAt',
+  vendorCompletedAt: 'vendorCompletedAt',
+  organizerCompletedAt: 'organizerCompletedAt'
 } as const
 
 export type BookingScalarFieldEnum = (typeof BookingScalarFieldEnum)[keyof typeof BookingScalarFieldEnum]

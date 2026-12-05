@@ -80,6 +80,15 @@ export async function PUT(
     }
     const data = parsed.data;
 
+    // Completing a booking needs BOTH sides to confirm, through
+    // POST /api/bookings/[bookingId]/complete, never a direct status change.
+    if (data.status === "COMPLETED") {
+      return NextResponse.json(
+        { error: "Both the vendor and the planner must mark the booking complete." },
+        { status: 400 }
+      );
+    }
+
     const previousStatus = booking.status;
     const statusChanged = previousStatus !== data.status;
 

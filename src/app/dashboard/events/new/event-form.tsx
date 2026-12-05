@@ -31,6 +31,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
+import MalaysiaPlaceAutocomplete from "@/components/address-autocomplete";
 
 interface EventFormProps {
   defaultReturnTo?: string | null
@@ -397,15 +398,8 @@ export default function EventForm({
               </div>
               <div className="space-y-3">
                 <Label className="text-sm font-medium">Venue / Place</Label>
-                <div className="relative">
-                  <MapPin className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    value={location}
-                    onChange={(e) => setLocation(e.target.value)}
-                    placeholder="e.g. Grand Oak Ballroom, Subang Jaya"
-                    className="pl-10 h-11"
-                  />
-                </div>
+                {/* Google Places search (same as the booking form); falls back to a text box if Google can't load */}
+                <MalaysiaPlaceAutocomplete value={location} onChange={setLocation} />
                 <div className="space-y-1 empty:hidden">
                   {errors.location && <p className="text-red-500 text-sm">{errors.location}</p>}
                 </div>

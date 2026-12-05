@@ -2,6 +2,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { notifyAdmin, preview } from "@/lib/admin-notify";
 
 export const dynamic = "force-dynamic";
 
@@ -240,6 +241,19 @@ export async function POST(req: Request) {
         sender: { select: { id: true, name: true, email: true } },
         receiver: { select: { id: true, name: true, email: true } },
       },
+    });
+
+    // Tell the Gaffers team (sent in the background, never blocks the chat)
+    const fromName = created.sender?.name || created.sender?.email || "A user";
+    const toName = created.receiver?.name || created.receiver?.email || "a user";
+    notifyAdmin({
+      subject: `New message: ${fromName} → ${toName}`,
+      fields: [
+        ["From", `${fromName} (${session.user.role === "VENDOR" ? "vendor" : "planner"})`],
+        ["To", `${toName} (${peer.role === "VENDOR" ? "vendor" : "planner"})`],
+        ["Message", bodyContent ? preview(bodyContent) : null],
+        ["Attachment", imageUrl ? "Image attached" : null],
+      ],
     });
 
     return NextResponse.json(created, { status: 201 });

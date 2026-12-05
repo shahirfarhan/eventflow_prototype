@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { revalidatePath } from "next/cache"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
+import { notifyPaymentVerified } from "@/lib/booking-notify"
 
 /**
  * POST /api/bookings/:id/payment/verify   { action: "verify" | "reject" }
@@ -55,6 +56,11 @@ export async function POST(
           },
     select: { id: true, status: true },
   })
+
+  // Tell the planner their payment went through
+  if (action === "verify") {
+    await notifyPaymentVerified(booking.id)
+  }
 
   revalidatePath("/dashboard/bookings")
   revalidatePath("/dashboard")

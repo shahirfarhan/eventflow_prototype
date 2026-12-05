@@ -14,6 +14,7 @@ import {
   QrCode,
   RefreshCw,
   Trash2,
+  ChevronDown,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -21,6 +22,7 @@ import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { SOCIAL_PLATFORMS, type SocialKey } from "@/lib/social-links"
 import { SocialIcon } from "@/components/social-links"
+import { BUSINESS_TYPES } from "@/lib/business-types"
 
 const MAX_PHOTOS = 8
 const MIN_PHOTOS = 3
@@ -100,10 +102,10 @@ function snapshot(v: FormValues) {
 
 export default function VendorProfileForm({
   initial,
-  categories,
 }: {
   initial: FormValues
-  categories: string[]
+  /** No longer used: the category list now comes from BUSINESS_TYPES (same as sign-up) */
+  categories?: string[]
 }) {
   const router = useRouter()
   const [values, setValues] = useState<FormValues>(initial)
@@ -127,6 +129,13 @@ export default function VendorProfileForm({
     [values, saved]
   )
   const busy = saving || uploading > 0 || qrUploading
+
+  // Same options as the register form. A vendor whose saved category isn't on
+  // the list (e.g. from before) still sees it, so it isn't lost by accident.
+  const categoryOptions: string[] = [...BUSINESS_TYPES]
+  if (saved.category && !categoryOptions.includes(saved.category)) {
+    categoryOptions.push(saved.category)
+  }
 
   const set = <K extends keyof FormValues>(key: K, value: FormValues[K]) =>
     setValues((v) => ({ ...v, [key]: value }))
@@ -492,21 +501,45 @@ export default function VendorProfileForm({
               />
             </div>
             <div style={field}>
-              <Label htmlFor="category">Category</Label>
-              <Input
-                id="category"
-                list="vendor-categories"
-                value={values.category}
-                onChange={(e) => set("category", e.target.value)}
-                placeholder="e.g. Photography"
-                required
-                maxLength={60}
-              />
-              <datalist id="vendor-categories">
-                {categories.map((c) => (
-                  <option key={c} value={c} />
-                ))}
-              </datalist>
+              <Label htmlFor="category">Business type</Label>
+              <div style={{ position: "relative" }}>
+                <select
+                  id="category"
+                  value={values.category}
+                  onChange={(e) => set("category", e.target.value)}
+                  required
+                  className="border-input bg-transparent text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] border"
+                  style={{
+                    width: "100%",
+                    height: 36,
+                    borderRadius: 8,
+                    padding: "0 36px 0 12px",
+                    appearance: "none",
+                    WebkitAppearance: "none",
+                    cursor: "pointer",
+                  }}
+                >
+                  <option value="">Select your business type</option>
+                  {categoryOptions.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  aria-hidden="true"
+                  className="text-muted-foreground"
+                  style={{
+                    position: "absolute",
+                    right: 12,
+                    top: "50%",
+                    transform: "translateY(-50%)",
+                    width: 16,
+                    height: 16,
+                    pointerEvents: "none",
+                  }}
+                />
+              </div>
             </div>
           </div>
 

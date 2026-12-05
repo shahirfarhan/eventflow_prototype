@@ -1,48 +1,3 @@
-// import { auth } from "@/auth";
-// import { prisma } from "@/lib/prisma";
-// import { redirect } from "next/navigation";
-// import EventsList from "./events-list";
-// import { Button } from "@/components/ui/button";
-// import { Plus, ArrowRight } from "lucide-react";
-// import Link from "next/link";
-
-// export default async function OrganizerEventsPage() {
-//   const session = await auth();
-
-//   if (!session?.user || session.user.role !== "ORGANIZER") {
-//     redirect("/dashboard");
-//   }
-
-//   const events = await prisma.event.findMany({
-//     where: { organizerId: session.user.id },
-//     orderBy: { date: 'asc' },
-//   });
-
-//   return (
-//     <div className="space-y-8">
-//       <div className="flex items-center justify-between">
-//         <div>
-//           <h1 className="text-3xl font-bold tracking-tight">My Events</h1>
-//           <p className="text-muted-foreground">
-//             Manage your upcoming events and plan details.
-//           </p>
-//         </div>
-//         <Button asChild>
-//           <Link href="/dashboard/events/new">
-//             <Plus className="mr-2 h-4 w-4" /> Create Event
-//             <ArrowRight className="ml-2 h-4 w-4" />
-//           </Link>
-//         </Button>
-//       </div>
-
-//       <EventsList events={events} />
-//     </div>
-//   );
-// }
-
-
-//----
-
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
@@ -50,6 +5,8 @@ import EventsList from "./events-list";
 import { Button } from "@/components/ui/button";
 import { Plus, ArrowRight } from "lucide-react";
 import Link from "next/link";
+import { getLocale } from "@/lib/i18n-server";
+import { getDictionary } from "@/lib/i18n";
 
 export default async function OrganizerEventsPage() {
   const session = await auth();
@@ -57,6 +14,9 @@ export default async function OrganizerEventsPage() {
   if (!session?.user || session.user.role !== "ORGANIZER") {
     redirect("/dashboard");
   }
+
+  const locale = await getLocale();
+  const t = getDictionary(locale).events;
 
   const events = await prisma.event.findMany({
     where: {
@@ -75,15 +35,15 @@ export default async function OrganizerEventsPage() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-sm font-medium text-brand">
-              Events
+              {t.eyebrow}
             </p>
 
             <h1 className="mt-1 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-              My Events
+              {t.title}
             </h1>
 
             <p className="mt-2 text-sm text-muted-foreground">
-              Manage your upcoming events and plan details.
+              {t.description}
             </p>
           </div>
 
@@ -91,7 +51,7 @@ export default async function OrganizerEventsPage() {
             <Link href="/dashboard/events/new">
               <Button>
                 <Plus className="mr-2 h-4 w-4" />
-                Create Event
+                {t.createEvent}
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </Link>
@@ -100,7 +60,7 @@ export default async function OrganizerEventsPage() {
 
         {/* Events */}
         <div className="mt-8">
-          <EventsList events={events} />
+          <EventsList events={events} locale={locale} />
         </div>
 
       </main>

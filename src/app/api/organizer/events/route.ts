@@ -2,6 +2,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { notifyAdmin, preview } from "@/lib/admin-notify";
 
 const cleanFloat = (v: any): number | null => {
   if (v === undefined || v === null || v === "") return null;
@@ -136,6 +137,33 @@ export async function POST(req: Request) {
         venueAccess,
         notes: parsed.notes ?? null,
       },
+    });
+
+    // Tell the Gaffers team about the new event (sent in the background)
+    const rm = (n: number | null) => (n === null ? null : `RM ${n.toLocaleString("en-MY")}`);
+    notifyAdmin({
+      subject: `New event: ${event.title}`,
+      fields: [
+        ["Planner", session.user.name ?? session.user.email],
+        ["Type", event.type],
+        [
+          "Date",
+          new Date(event.date).toLocaleDateString("en-MY", {
+            weekday: "short",
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+          }),
+        ],
+        ["Time", startTime ? (endTime ? `${startTime} – ${endTime}` : startTime) : null],
+        ["Location", event.location],
+        ["Guests", headcount],
+        ["Budget", event.budget ? rm(event.budget) : null],
+        ["Budget range", budgetMin !== null || budgetMax !== null ? `${rm(budgetMin) ?? "—"} – ${rm(budgetMax) ?? "—"}` : null],
+        ["Venue", [venueType, venueAccess].filter(Boolean).join(" · ") || null],
+        ["Notes", preview(parsed.notes)],
+      ],
+      link: "/dashboard/admin",
     });
 
     return NextResponse.json(event, { status: 201 });

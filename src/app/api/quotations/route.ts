@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { notifyPlannerQuotationSent } from "@/lib/notifications";
+import { notifyAdmin, preview } from "@/lib/admin-notify";
 
 const createSchema = z.object({
   receiverId: z.string().min(1),
@@ -258,6 +259,27 @@ export async function POST(req: Request) {
     void notifyPlannerQuotationSent(receiverId, notifCtx).catch((e) =>
       console.error("[NOTIFY_QUOTATION_SENT]", e)
     );
+
+    // Tell the Gaffers team about the new quote (sent in the background)
+    notifyAdmin({
+      subject: `New quotation: ${notifCtx.vendorBusinessName ?? "Vendor"} → ${
+        notifCtx.organizerName ?? "planner"
+      } · RM ${Number(price).toLocaleString("en-MY")}`,
+      fields: [
+        ["Vendor", notifCtx.vendorBusinessName],
+        ["Planner", notifCtx.organizerName],
+        ["Service", notifCtx.serviceName],
+        ["Package", notifCtx.packageName],
+        ["Event", notifCtx.eventTitle],
+        ["Price", `${currency} ${Number(price).toLocaleString("en-MY")}`],
+        ["Date", quotation.date ? quotation.date.toDateString() : null],
+        ["Time", quotation.time],
+        ["Location", quotation.location],
+        ["Valid until", quotation.validUntil ? quotation.validUntil.toDateString() : null],
+        ["Notes", preview(notes)],
+      ],
+      link: "/dashboard/bookings",
+    });
 
     return NextResponse.json(
       { quotation, message: attachedMessage },

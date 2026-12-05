@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { notifyVendorNewBooking } from "@/lib/notifications";
+import { notifyAdmin, preview } from "@/lib/admin-notify";
 
 export async function POST(req: Request) {
   const session = await auth();
@@ -154,6 +155,25 @@ export async function POST(req: Request) {
         price: booking.price,
       });
     }
+
+    // Tell the Gaffers team (sent in the background, never blocks the booking)
+    notifyAdmin({
+      subject: `New booking request: ${vendorProfile?.businessName ?? "Vendor"} · RM ${Number(booking.price).toLocaleString("en-MY")}`,
+      fields: [
+        ["Planner", event?.organizer?.name ?? session.user.name ?? session.user.email],
+        ["Vendor", vendorProfile?.businessName],
+        ["Service", service?.name],
+        ["Package", pkg?.name],
+        ["Event", event?.title],
+        ["Date", bookingDate.toLocaleDateString("en-MY", { weekday: "short", day: "numeric", month: "short", year: "numeric" })],
+        ["Time", sTime ? (eTime ? `${sTime} – ${eTime}` : sTime) : null],
+        ["Location", location],
+        ["Guests", guests],
+        ["Price", `RM ${Number(booking.price).toLocaleString("en-MY")}`],
+        ["Notes", preview(notes)],
+      ],
+      link: "/dashboard/bookings",
+    });
 
     return NextResponse.json(booking);
   } catch (error) {

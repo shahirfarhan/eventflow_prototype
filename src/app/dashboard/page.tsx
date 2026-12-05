@@ -441,10 +441,10 @@ export default async function DashboardPage({
             </div>
           )}
 
-          {activeTab === "events" && <EventsList events={events} />}
+          {activeTab === "events" && <EventsList events={events} locale={locale} />}
 
           {activeTab === "bookings" && (
-            <BookingsList bookings={bookings as any} userRole={role} events={events} />
+            <BookingsList bookings={bookings as any} userRole={role} events={events} locale={locale}/>
           )}
 
           {activeTab === "vendors" && (

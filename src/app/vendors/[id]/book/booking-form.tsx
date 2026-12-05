@@ -1,18 +1,33 @@
-
-
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { toast } from "sonner";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  Building2,
+  CalendarDays,
+  Check,
+  CheckCircle2,
+  Clock,
+  Home,
+  Info,
+  LockKeyhole,
+  MapPin,
+  Minus,
+  Pencil,
+  Plus,
+  Sparkles,
+  Sun,
+  Users,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Calendar as CalendarIcon, Clock, Info, CheckCircle2, Banknote, Home, Sun, LockKeyhole, Building2, Sparkles, Plus, ArrowUpRight } from "lucide-react";
-import Link from "next/link";
-import { toast } from "sonner";
 import BookingDatePicker from "./booking-date-picker";
 import MalaysiaPlaceAutocomplete from "@/components/address-autocomplete";
 
@@ -22,10 +37,103 @@ interface BookingFormProps {
   userEvents: any[];
 }
 
+const STEPS = [
+  { title: "Pick your event", short: "Event" },
+  { title: "When & where", short: "When" },
+  { title: "Details for the vendor", short: "Details" },
+  { title: "Review & send", short: "Review" },
+] as const;
+
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+const rm = (v: number) => `RM ${Number(v || 0).toLocaleString("en-MY")}`;
+
+const PRICE_UNIT: Record<string, string> = {
+  FIXED: "",
+  PER_HOUR: " / hour",
+  PER_PAX: " / guest",
+  PER_DAY: " / day",
+  CUSTOM: "",
+};
+
+function hoursBetween(start: string, end: string) {
+  if (!TIME_RE.test(start) || !TIME_RE.test(end)) return null;
+  const [sh, sm] = start.split(":").map(Number);
+  const [eh, em] = end.split(":").map(Number);
+  const mins = eh * 60 + em - (sh * 60 + sm);
+  return mins > 0 ? mins / 60 : null;
+}
+
+function shortDate(d: string | Date | null | undefined) {
+  if (!d) return null;
+  const date = new Date(d);
+  if (isNaN(date.getTime())) return null;
+  return date.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+}
+
+/* Small pieces ------------------------------------------------------------ */
+
+function SectionLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/80">
+      {children}
+    </div>
+  );
+}
+
+function FieldError({ msg }: { msg?: string }) {
+  return msg ? <p className="text-sm text-red-500">{msg}</p> : null;
+}
+
+function Panel({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="rounded-2xl border border-border bg-card shadow-sm" style={{ padding: 20, minWidth: 0, maxWidth: "100%", boxSizing: "border-box" }}>
+      {children}
+    </div>
+  );
+}
+
+/** Two equal choice buttons (Indoor / Outdoor etc.) */
+function Choice({
+  active,
+  onClick,
+  icon: Icon,
+  label,
+}: {
+  active: boolean;
+  onClick: () => void;
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={`flex h-12 items-center gap-2 rounded-xl border px-4 text-sm font-semibold transition-colors ${
+        active
+          ? "border-primary bg-primary/10 text-primary"
+          : "border-border bg-background text-foreground hover:bg-accent"
+      }`}
+    >
+      <Icon className="h-4 w-4" />
+      {label}
+      {active && <Check className="ml-auto h-4 w-4" />}
+    </button>
+  );
+}
+
+/* Main form --------------------------------------------------------------- */
+
 export default function BookingForm({ vendor, selectedService, userEvents }: BookingFormProps) {
   const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
+  const topRef = useRef<HTMLDivElement>(null);
+
+  const [step, setStep] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+
   const [selectedEventId, setSelectedEventId] = useState<string>("");
   const [location, setLocation] = useState("");
   const [venueType, setVenueType] = useState<"" | "INDOOR" | "OUTDOOR">("");
@@ -37,16 +145,30 @@ export default function BookingForm({ vendor, selectedService, userEvents }: Boo
   const [startTime, setStartTime] = useState<string>("10:00");
   const [endTime, setEndTime] = useState<string>("");
   const [guests, setGuests] = useState<number | string>("");
+  const [notes, setNotes] = useState("");
+  const [reviewDate, setReviewDate] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const selectedEvent = userEvents.find(
-    (event) => event.id === selectedEventId
-  );
+  const selectedEvent = userEvents.find((event) => event.id === selectedEventId);
 
-  const totalAmount =
-  selectedService?.pricingModel === "PER_PAX" && guests !== ""
-    ? selectedService.basePrice * Number(guests)
-    : null;
+  /* ---------- Price (updates live) ---------- */
+  const basePrice = Number(selectedService?.basePrice ?? 0);
+  const model: string = selectedService?.pricingModel ?? "FIXED";
+  const hours = hoursBetween(startTime, endTime);
+
+  let totalAmount: number | null = null;
+  let priceNote = "";
+  if (model === "PER_PAX") {
+    totalAmount = guests !== "" && Number(guests) > 0 ? basePrice * Number(guests) : null;
+    priceNote = totalAmount !== null ? `${rm(basePrice)} × ${Number(guests).toLocaleString()} guests` : "Add your guest count";
+  } else if (model === "PER_HOUR") {
+    totalAmount = hours ? Math.round(basePrice * hours) : null;
+    priceNote = hours ? `${rm(basePrice)} × ${hours % 1 ? hours.toFixed(1) : hours} hours` : "Add an end time";
+  } else {
+    totalAmount = basePrice;
+    priceNote = model === "CUSTOM" ? "Starting price, vendor will confirm" : model === "PER_DAY" ? "Per day" : "Fixed price";
+  }
+  const shownTotal = totalAmount ?? basePrice;
 
   const applyEventToForm = (ev: any) => {
     if (!ev) return;
@@ -67,39 +189,87 @@ export default function BookingForm({ vendor, selectedService, userEvents }: Boo
     else setGuests("");
   };
 
-  const ageMinPct = typeof minAge === "number" ? Math.min(100, Math.max(0, minAge)) : Number(minAge) || 0;
-  const ageMaxPct = typeof maxAge === "number" ? Math.min(100, Math.max(0, maxAge)) : Number(maxAge) || 100;
+  const ageMinPct = Math.min(100, Math.max(0, Number(minAge) || 0));
+  const ageMaxPct = maxAge === "" ? 100 : Math.min(100, Math.max(0, Number(maxAge) || 0));
 
-  const validate = () => {
+  /** The date picker keeps its own value in a field named "date" */
+  const readDate = () => {
+    const el = formRef.current?.elements.namedItem("date") as HTMLInputElement | null;
+    return el?.value || null;
+  };
+
+  /* ---------- Validation, per step ---------- */
+  const validateStep = (s: number) => {
     const e: Record<string, string> = {};
-    const bMin = budgetMin === "" ? null : Number(budgetMin);
-    const bMax = budgetMax === "" ? null : Number(budgetMax);
-    const aMin = minAge === "" ? null : Number(minAge);
-    const aMax = maxAge === "" ? null : Number(maxAge);
 
-    if (!startTime) e.startTime = "Please select a start time";
-    if (startTime && !/^([01]\d|2[0-3]):[0-5]\d$/.test(startTime)) e.startTime = "Invalid time format";
-    if (endTime && !/^([01]\d|2[0-3]):[0-5]\d$/.test(endTime)) e.endTime = "Invalid time format";
-    if (startTime && endTime && endTime <= startTime) e.endTime = "End time must be after start time";
-    if (bMin !== null && (isNaN(bMin) || bMin < 0)) e.budgetMin = "Min budget must be ≥ 0";
-    if (bMax !== null && (isNaN(bMax) || bMax < 0)) e.budgetMax = "Max budget must be ≥ 0";
-    if (bMin !== null && bMax !== null && bMax < bMin) e.budgetMax = "Max budget must be ≥ min budget";
-    if (aMin !== null && (isNaN(aMin) || !Number.isInteger(aMin) || aMin < 0 || aMin > 100)) e.minAge = "Min age must be 0–100";
-    if (aMax !== null && (isNaN(aMax) || !Number.isInteger(aMax) || aMax < 0 || aMax > 100)) e.maxAge = "Max age must be 0–100";
-    if (aMin !== null && aMax !== null && aMax < aMin + 2) e.maxAge = "Max age must be at least 2 years greater than min age";
+    if (s === 0) {
+      if (!selectedEventId) e.eventId = "Choose the event this booking is for";
+    }
+
+    if (s === 1) {
+      if (!readDate()) e.date = "Please choose a date";
+      if (!startTime) e.startTime = "Please select a start time";
+      else if (!TIME_RE.test(startTime)) e.startTime = "Invalid time format";
+      if (endTime && !TIME_RE.test(endTime)) e.endTime = "Invalid time format";
+      if (startTime && endTime && endTime <= startTime) e.endTime = "End time must be after start time";
+    }
+
+    if (s === 2) {
+      const bMin = budgetMin === "" ? null : Number(budgetMin);
+      const bMax = budgetMax === "" ? null : Number(budgetMax);
+      const aMin = minAge === "" ? null : Number(minAge);
+      const aMax = maxAge === "" ? null : Number(maxAge);
+      if (bMin !== null && (isNaN(bMin) || bMin < 0)) e.budgetMin = "Min budget must be ≥ 0";
+      if (bMax !== null && (isNaN(bMax) || bMax < 0)) e.budgetMax = "Max budget must be ≥ 0";
+      if (bMin !== null && bMax !== null && bMax < bMin) e.budgetMax = "Max budget must be ≥ min budget";
+      if (aMin !== null && (isNaN(aMin) || !Number.isInteger(aMin) || aMin < 0 || aMin > 100)) e.minAge = "Min age must be 0–100";
+      if (aMax !== null && (isNaN(aMax) || !Number.isInteger(aMax) || aMax < 0 || aMax > 100)) e.maxAge = "Max age must be 0–100";
+      if (aMin !== null && aMax !== null && aMax < aMin + 2) e.maxAge = "Max age must be at least 2 years greater than min age";
+      if (model === "PER_PAX" && (guests === "" || Number(guests) < 1)) e.guests = "Add your guest count to work out the price";
+    }
 
     setErrors(e);
     return Object.keys(e).length === 0;
   };
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!validate()) {
-      toast.error("Please fix the highlighted errors");
+  const goTo = (s: number) => {
+    setStep(s);
+    if (s === 3) setReviewDate(readDate());
+    topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const next = () => {
+    if (!validateStep(step)) {
+      toast.error("Please fix the highlighted fields");
       return;
     }
-    setIsLoading(true);
+    goTo(Math.min(step + 1, STEPS.length - 1));
+  };
 
+  const back = () => {
+    setErrors({});
+    goTo(Math.max(step - 1, 0));
+  };
+
+  /* ---------- Submit ---------- */
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+
+    // Enter key on an earlier step just moves forward
+    if (step < STEPS.length - 1) {
+      next();
+      return;
+    }
+
+    for (let s = 0; s < STEPS.length - 1; s++) {
+      if (!validateStep(s)) {
+        toast.error("Please fix the highlighted fields");
+        goTo(s);
+        return;
+      }
+    }
+
+    setIsLoading(true);
     const formData = new FormData(e.currentTarget);
     const aMin = minAge === "" ? null : Number(minAge);
     const aMax = maxAge === "" ? null : Number(maxAge);
@@ -109,21 +279,21 @@ export default function BookingForm({ vendor, selectedService, userEvents }: Boo
     const data = {
       vendorId: vendor.id,
       serviceId: selectedService?.id,
-      eventId: formData.get("eventId"),
+      eventId: selectedEventId,
       date: formData.get("date"),
       time: startTime,
       startTime,
       endTime: endTime || undefined,
-      location: formData.get("location"),
-      guests: formData.get("guests"),
+      location,
+      guests: guests === "" ? null : String(guests),
       budgetMin: bMin,
       budgetMax: bMax,
       venueType: venueType || null,
       venueAccess: venueAccess || null,
       minAge: isNaN(aMin as number) ? null : aMin,
       maxAge: isNaN(aMax as number) ? null : aMax,
-      notes: formData.get("notes"),
-      price: totalAmount ?? selectedService?.basePrice
+      notes,
+      price: totalAmount ?? selectedService?.basePrice,
     };
 
     try {
@@ -132,456 +302,586 @@ export default function BookingForm({ vendor, selectedService, userEvents }: Boo
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
-
       if (!response.ok) throw new Error("Failed to submit booking");
 
-      toast.success("Booking request submitted successfully!");
+      toast.success("Booking request sent!");
       setIsSuccess(true);
       router.refresh();
-    } catch (error) {
+    } catch {
       toast.error("Something went wrong. Please try again.");
     } finally {
       setIsLoading(false);
     }
   };
 
+  /* ---------- Sent ---------- */
   if (isSuccess) {
     return (
-      <Card className="max-w-2xl mx-auto text-center py-12">
-        <CardContent className="space-y-6">
-          <div className="flex justify-center">
-            <CheckCircle2 className="h-16 w-16 text-green-500" />
-          </div>
-          <div className="space-y-2">
-            <h2 className="text-2xl font-bold">Booking Request Sent!</h2>
-            <p className="text-muted-foreground">
-              Your request has been sent to {vendor.businessName}. You can track the status in your dashboard.
-            </p>
-          </div>
-          <div className="flex justify-center gap-4 pt-4">
-            <Button asChild variant="outline">
-              <Link href="/vendors">Browse More Vendors</Link>
-            </Button>
-            <Button asChild>
-              <Link href="/dashboard/bookings">Go to My Bookings</Link>
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  return (
-    <form onSubmit={handleSubmit} className="grid gap-10 md:grid-cols-3">
-      <div className="md:col-span-2 space-y-8">
-        <Card>
-          <CardHeader className="pb-6">
-            <CardTitle className="text-lg">Event Tagging</CardTitle>
-            <CardDescription>Which event is this booking for?</CardDescription>
-          </CardHeader>
-          <CardContent className="pt-0">
-            <div className="space-y-3">
-              <div className="flex items-center justify-between gap-3">
-                <Label htmlFor="eventId" className="text-sm font-medium">
-                  Select Your Event
-                </Label>
-                <Button
-                  asChild
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="h-9 rounded-lg border-dashed gap-1.5 px-3"
-                >
-                  <Link
-                    href={{
-                      pathname: "/dashboard/events/new",
-                      query: {
-                        returnTo:
-                          typeof window !== "undefined" ? window.location.pathname + window.location.search : "",
-                      },
-                    }}
-                    className="inline-flex items-center gap-1.5"
-                  >
-                    <Plus className="h-4 w-4" />
-                    <span className="leading-none">New Event</span>
-                    <ArrowUpRight className="h-3.5 w-3.5 opacity-70" />
-                  </Link>
-                </Button>
-              </div>
-              <Select
-                name="eventId"
-                required
-                value={selectedEventId}
-                onValueChange={(id) => {
-                  setSelectedEventId(id);
-                  const ev = userEvents.find((e) => e.id === id);
-                  applyEventToForm(ev);
-                }}
-              >
-                <SelectTrigger className="h-11">
-                  <SelectValue placeholder="Choose an event..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {userEvents.map((event) => (
-                    <SelectItem key={event.id} value={event.id}>
-                      {event.title} ({new Date(event.date).toLocaleDateString()})
-                    </SelectItem>
-                  ))}
-                  {userEvents.length === 0 && (
-                    <div className="p-3 text-sm text-muted-foreground">
-                      No events yet. Click <span className="font-semibold text-primary">+ New Event</span> above to create one.
-                    </div>
-                  )}
-                </SelectContent>
-              </Select>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                This helps you organize multiple events. Vendors won&apos;t see your internal event name.
-              </p>
-              {userEvents.length === 0 && (
-                <div className="bg-muted/60 p-4 rounded-xl flex gap-3 text-xs text-muted-foreground leading-relaxed">
-                  <Info className="h-4 w-4 shrink-0 mt-0.5 text-primary" />
-                  <p>
-                    Before you can submit a booking request, you need at least one event to attach it to. Create one now and you&apos;ll be brought right back here.
-                  </p>
-                </div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-6">
-            <CardTitle className="text-lg">Event Details</CardTitle>
-            <CardDescription>When and where is your event taking place?</CardDescription>
-          </CardHeader>
-          <CardContent className="pt-0 space-y-8">
-            <section className="space-y-4">
-              <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/80">
-                Date &amp; Time
-              </div>
-              <div className="space-y-3">
-                  <BookingDatePicker
-                    vendorId={vendor.id}
-                    defaultDate={selectedEvent?.date}
-                  />
-              </div>
-
-                <div className="space-y-3">
-                  <Label className="text-sm font-medium">Start / End Time</Label>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="relative w-full">
-                      <Clock className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground pointer-events-none" />
-                      <Input
-                        name="startTime"
-                        type="time"
-                        value={startTime}
-                        onChange={(e) => setStartTime(e.target.value)}
-                        className="pl-10 h-11"
-                      />
-                    </div>
-
-                    <div className="relative w-full">
-                      <Clock className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        name="endTime"
-                        type="time"
-                        placeholder="End"
-                        value={endTime}
-                        onChange={(e) => setEndTime(e.target.value)}
-                        className="pl-10 h-11"
-                      />
-                    </div>
-                  </div>
-                  <div className="space-y-1 min-h-[20px]">
-                    {errors.startTime && <p className="text-red-500 text-sm">{errors.startTime}</p>}
-                    {errors.endTime && <p className="text-red-500 text-sm">{errors.endTime}</p>}
-                  </div>
-                </div>
-            </section>
-
-            <div className="h-px w-full bg-border/70" />
-
-            <section className="space-y-4">
-              <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/80">
-                Location
-              </div>
-              <div className="space-y-3">
-                <Label className="text-sm font-medium">Venue Location</Label>
-                <MalaysiaPlaceAutocomplete
-                  value={location}
-                  onChange={setLocation}
-                />
-                <input type="hidden" name="location" value={location} />
-              </div>
-            </section>
-
-            <div className="h-px w-full bg-border/70" />
-
-            <section className="space-y-4">
-              <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/80">
-                Budget
-              </div>
-              <div className="space-y-3">
-                <Label className="text-sm font-medium">Budget Range (RM)</Label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                  <div className="relative">
-                    <span className="absolute left-3 top-3.5 text-sm font-medium text-muted-foreground pointer-events-none select-none">RM</span>
-                    <Input
-                      type="number"
-                      min={0}
-                      step={100}
-                      placeholder="Minimum"
-                      className="pl-10 h-11"
-                      value={budgetMin}
-                      onChange={(e) => setBudgetMin(e.target.value === "" ? "" : e.target.valueAsNumber ?? e.target.value)}
-                    />
-                  </div>
-                  <div className="relative">
-                    <span className="absolute left-3 top-3.5 text-sm font-medium text-muted-foreground pointer-events-none select-none">RM</span>
-                    <Input
-                      type="number"
-                      min={0}
-                      step={100}
-                      placeholder="Maximum"
-                      className="pl-10 h-11"
-                      value={budgetMax}
-                      onChange={(e) => setBudgetMax(e.target.value === "" ? "" : e.target.valueAsNumber ?? e.target.value)}
-                    />
-                  </div>
-                </div>
-                <div className="space-y-1 min-h-[20px]">
-                  {errors.budgetMin && <p className="text-red-500 text-sm">{errors.budgetMin}</p>}
-                  {errors.budgetMax && <p className="text-red-500 text-sm">{errors.budgetMax}</p>}
-                </div>
-              </div>
-            </section>
-
-            <div className="h-px w-full bg-border/70" />
-
-            <section className="space-y-4">
-              <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/80">
-                Venue
-              </div>
-              <div className="space-y-5">
-                <div className="space-y-3">
-                  <Label className="text-sm font-medium">Venue Type</Label>
-                  <div className="grid grid-cols-2 gap-3">
-                    <Button
-                      type="button"
-                      variant={venueType === "INDOOR" ? "default" : "outline"}
-                      onClick={() => setVenueType((p) => (p === "INDOOR" ? "" : "INDOOR"))}
-                      className="h-11 justify-start px-4"
-                    >
-                      <Home className="mr-2 h-4 w-4" /> Indoor
-                    </Button>
-                    <Button
-                      type="button"
-                      variant={venueType === "OUTDOOR" ? "default" : "outline"}
-                      onClick={() => setVenueType((p) => (p === "OUTDOOR" ? "" : "OUTDOOR"))}
-                      className="h-11 justify-start px-4"
-                    >
-                      <Sun className="mr-2 h-4 w-4" /> Outdoor
-                    </Button>
-                  </div>
-                </div>
-
-                <div className="space-y-3">
-                  <Label className="text-sm font-medium">Venue Access</Label>
-                  <div className="grid grid-cols-2 gap-3">
-                    <Button
-                      type="button"
-                      variant={venueAccess === "PRIVATE" ? "default" : "outline"}
-                      onClick={() => setVenueAccess((p) => (p === "PRIVATE" ? "" : "PRIVATE"))}
-                      className="h-11 justify-start px-4"
-                    >
-                      <LockKeyhole className="mr-2 h-4 w-4" /> Private
-                    </Button>
-                    <Button
-                      type="button"
-                      variant={venueAccess === "PUBLIC" ? "default" : "outline"}
-                      onClick={() => setVenueAccess((p) => (p === "PUBLIC" ? "" : "PUBLIC"))}
-                      className="h-11 justify-start px-4"
-                    >
-                      <Building2 className="mr-2 h-4 w-4" /> Public
-                    </Button>
-                  </div>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    <span className="font-medium">Private:</span> home, private estate, by-invite hall ·{" "}
-                    <span className="font-medium">Public:</span> park, open space, ticketed / walk-in
-                  </p>
-                </div>
-              </div>
-            </section>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-6">
-            <CardTitle className="text-lg">Additional Information</CardTitle>
-            <CardDescription>Help the vendor understand your requirements better.</CardDescription>
-          </CardHeader>
-          <CardContent className="pt-0 space-y-8">
-            <section className="space-y-4">
-              <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/80">
-                Audience
-              </div>
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <Label className="text-sm font-medium m-0">
-                    <Sparkles className="mr-1.5 h-4 w-4 inline -translate-y-[1px] text-primary/80" />
-                    Age Range
-                  </Label>
-                  <span className="text-xs font-medium text-muted-foreground bg-muted/70 px-2.5 py-1 rounded-full">
-                    {minAge === "" ? 0 : minAge} – {maxAge === "" ? 100 : maxAge} yrs
-                  </span>
-                </div>
-                <div className="grid grid-cols-[auto_1fr_auto] items-center gap-5">
-                  <Input
-                    type="number"
-                    min={0}
-                    max={100}
-                    step={1}
-                    className="w-28 text-center h-11"
-                    value={minAge}
-                    onChange={(e) =>
-                      setMinAge(e.target.value === "" ? "" : e.target.valueAsNumber ?? e.target.value)
-                    }
-                  />
-                  <div className="relative h-2.5 w-full rounded-full bg-muted">
-                    <div
-                      className="absolute top-0 h-2.5 rounded-full bg-gradient-to-r from-emerald-400 to-primary shadow-[0_0_0_1px_rgba(0,0,0,0.04)_inset]"
-                      style={{
-                        left: `${ageMinPct}%`,
-                        width: `${Math.max(0, ageMaxPct - ageMinPct)}%`,
-                      }}
-                    />
-                  </div>
-                  <Input
-                    type="number"
-                    min={0}
-                    max={100}
-                    step={1}
-                    className="w-28 text-center h-11"
-                    value={maxAge}
-                    onChange={(e) =>
-                      setMaxAge(e.target.value === "" ? "" : e.target.valueAsNumber ?? e.target.value)
-                    }
-                  />
-                </div>
-                <div className="space-y-1 min-h-[20px]">
-                  {errors.minAge && <p className="text-red-500 text-sm">{errors.minAge}</p>}
-                  {errors.maxAge && <p className="text-red-500 text-sm">{errors.maxAge}</p>}
-                </div>
-              </div>
-            </section>
-
-            <div className="h-px w-full bg-border/70" />
-
-            <section className="space-y-5">
-              <div className="space-y-3">
-                <Label htmlFor="guests" className="text-sm font-medium">Estimated Guest Count</Label>
-                <Input
-                  name="guests"
-                  id="guests"
-                  type="number"
-                  min={1}
-                  step={1}
-                  value={guests}
-                  onChange={(e) => setGuests(e.target.value === "" ? "" : e.target.valueAsNumber ?? e.target.value)}
-                  placeholder="e.g. 100 guests"
-                  className="h-11"
-                />
-              </div>
-              <div className="space-y-3">
-                <Label htmlFor="notes" className="text-sm font-medium">Special Requirements / Notes</Label>
-                <Textarea
-                  name="notes"
-                  placeholder="Tell the vendor about your specific needs, themes, dietary restrictions, setup preferences, or any questions you have."
-                  className="min-h-[140px] resize-y leading-relaxed"
-                />
-              </div>
-            </section>
-          </CardContent>
-        </Card>
-
-        <div className="flex justify-end gap-4 pt-2">
-          <Button variant="outline" asChild type="button" className="h-11 px-6">
-            <Link href={`/vendors/${vendor.id}`}>Cancel</Link>
+      <div className="mx-auto max-w-xl rounded-2xl border border-border bg-card text-center shadow-sm" style={{ padding: "48px 24px" }}>
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+          <CheckCircle2 className="h-9 w-9" />
+        </div>
+        <h2 className="mt-5 text-2xl font-bold tracking-tight">Request sent!</h2>
+        <p className="mx-auto mt-2 max-w-sm text-muted-foreground">
+          {vendor.businessName} will review your request and confirm availability. You&apos;ll get a
+          notification as soon as they reply.
+        </p>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <Button asChild variant="outline" className="h-11 px-6">
+            <Link href="/vendors">Browse more vendors</Link>
           </Button>
-          <Button size="lg" className="h-11 px-10" type="submit" disabled={isLoading || userEvents.length === 0}>
-            {isLoading ? "Submitting..." : "Submit Booking Request"}
+          <Button asChild className="h-11 px-6">
+            <Link href="/dashboard/bookings">Go to my bookings</Link>
           </Button>
         </div>
       </div>
+    );
+  }
 
-      <div className="space-y-6">
-        <Card className="sticky top-6 overflow-hidden">
-          <CardHeader className="pb-6">
-            <CardTitle className="text-lg">Order Summary</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-5 pb-8">
-            <div className="pb-5 border-b">
-              <p className="font-medium text-base">{vendor.businessName}</p>
-              <p className="text-sm text-muted-foreground mt-0.5">{vendor.category}</p>
-            </div>
+  // Built from props (not window), so the server and browser render the same link
+  const returnTo = `/vendors/${vendor.id}/book${
+    selectedService?.id ? `?serviceId=${encodeURIComponent(selectedService.id)}` : ""
+  }`;
+  const newEventHref = {
+    pathname: "/dashboard/events/new",
+    query: { returnTo },
+  };
 
-            {selectedService && (
-              <div className="space-y-4">
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Service:</span>
-                  <span className="font-medium text-right max-w-[60%]">{selectedService.name}</span>
-                </div>
-                <div className="pt-5 border-t space-y-3">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">
-                      {selectedService.pricingModel === "PER_PAX"
-                        ? "Price per guest:"
-                        : "Base Price:"}
-                    </span>
+  const isLast = step === STEPS.length - 1;
 
-                    <span className="font-medium">
-                      RM {selectedService.basePrice.toLocaleString()}
-                    </span>
-                  </div>
+  return (
+    <form
+      ref={formRef}
+      onSubmit={handleSubmit}
+      noValidate
+      className="mx-auto w-full max-w-2xl"
+      // minWidth 0 + maxWidth 100% stop wide fields (time inputs, address box) pushing the form off screen
+      style={{ minWidth: 0, maxWidth: "min(42rem, 100%)", boxSizing: "border-box" }}
+    >
+      <div ref={topRef} style={{ scrollMarginTop: 96 }} />
 
-                  {selectedService.pricingModel === "PER_PAX" && (
-                    <>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">
-                          Estimated guests:
-                        </span>
+      {/* ===== Vendor + service header ===== */}
+      <div className="flex items-center gap-3" style={{ marginBottom: 20 }}>
+        {vendor.imageUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={vendor.imageUrl} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover" />
+        ) : (
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-accent text-lg font-bold text-muted-foreground">
+            {String(vendor.businessName ?? "?").charAt(0).toUpperCase()}
+          </span>
+        )}
+        <div className="min-w-0">
+          <p className="truncate text-sm text-muted-foreground">
+            {vendor.businessName} · {vendor.category}
+          </p>
+          <p className="truncate text-lg font-bold tracking-tight">{selectedService?.name ?? "Booking request"}</p>
+        </div>
+      </div>
 
-                        <span className="font-medium">
-                          {guests === "" ? "—" : Number(guests).toLocaleString()}
-                        </span>
-                      </div>
+      {/* ===== Progress ===== */}
+      <div style={{ marginBottom: 20 }}>
+        <div style={{ display: "grid", gridTemplateColumns: `repeat(${STEPS.length}, 1fr)`, gap: 6 }}>
+          {STEPS.map((s, i) => (
+            <button
+              key={s.short}
+              type="button"
+              disabled={i > step}
+              onClick={() => i < step && goTo(i)}
+              className="text-left disabled:cursor-default"
+            >
+              <span
+                className={`block h-1.5 rounded-full transition-colors ${i <= step ? "bg-primary" : "bg-muted"}`}
+              />
+              <span
+                className={`mt-1.5 block text-xs font-medium ${
+                  i === step ? "text-foreground" : "text-muted-foreground"
+                }`}
+              >
+                {s.short}
+              </span>
+            </button>
+          ))}
+        </div>
+        <h1 className="mt-4 text-2xl font-bold tracking-tight">
+          <span className="mr-2 text-muted-foreground">{step + 1}.</span>
+          {STEPS[step].title}
+        </h1>
+      </div>
 
-                      <div className="flex justify-between text-lg font-bold pt-3 border-t">
-                        <span>Total Amount:</span>
+      {/* Every step stays mounted (only hidden), so the date picker keeps its value */}
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 16 }}>
+        {/* ================= STEP 1 · EVENT ================= */}
+        <div style={{ display: step === 0 ? "grid" : "none", gridTemplateColumns: "minmax(0, 1fr)", gap: 12 }}>
+          <p className="text-sm text-muted-foreground">
+            The date, guests and venue fill in from your event, so you don&apos;t type them again.
+            Vendors won&apos;t see your event name.
+          </p>
 
-                        <span className="text-primary">
-                          {totalAmount !== null
-                            ? `RM ${totalAmount.toLocaleString()}`
-                            : "—"}
-                        </span>
-                      </div>
-                    </>
+          {userEvents.map((ev) => {
+            const active = ev.id === selectedEventId;
+            const meta = [
+              shortDate(ev.date),
+              ev.headcount ? `${Number(ev.headcount).toLocaleString()} guests` : null,
+            ].filter(Boolean);
+            return (
+              <button
+                key={ev.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  setSelectedEventId(ev.id);
+                  applyEventToForm(ev);
+                  setErrors((e) => ({ ...e, eventId: "" }));
+                }}
+                className={`flex w-full items-start gap-3 rounded-2xl border bg-card text-left shadow-sm transition-colors ${
+                  active ? "border-primary ring-2 ring-primary/20" : "border-border hover:bg-accent/50"
+                }`}
+                style={{ padding: 16 }}
+              >
+                <span
+                  className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                    active ? "bg-primary text-primary-foreground" : "bg-accent text-muted-foreground"
+                  }`}
+                >
+                  {active ? <Check className="h-5 w-5" /> : <CalendarDays className="h-5 w-5" />}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold text-foreground">{ev.title}</span>
+                  {meta.length > 0 && (
+                    <span className="mt-0.5 block text-sm text-muted-foreground">{meta.join(" · ")}</span>
                   )}
+                  {ev.location && (
+                    <span className="mt-0.5 flex items-center gap-1 text-sm text-muted-foreground">
+                      <MapPin className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">{ev.location}</span>
+                    </span>
+                  )}
+                </span>
+              </button>
+            );
+          })}
+
+          <Link
+            href={newEventHref}
+            className="flex w-full items-center gap-3 rounded-2xl border border-dashed border-border text-left text-sm font-semibold text-foreground transition-colors hover:bg-accent/50"
+            style={{ padding: 16 }}
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <Plus className="h-5 w-5" />
+            </span>
+            <span className="flex-1">
+              Create a new event
+              <span className="block text-xs font-normal text-muted-foreground">
+                You&apos;ll be brought right back here
+              </span>
+            </span>
+            <ArrowUpRight className="h-4 w-4 text-muted-foreground" />
+          </Link>
+
+          {userEvents.length === 0 && (
+            <div className="flex gap-3 rounded-xl bg-muted/60 p-4 text-xs leading-relaxed text-muted-foreground">
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+              <p>You need at least one event to attach this booking to. Create one to continue.</p>
+            </div>
+          )}
+          <FieldError msg={errors.eventId} />
+        </div>
+
+        {/* ================= STEP 2 · WHEN & WHERE ================= */}
+        <div style={{ display: step === 1 ? "grid" : "none", gridTemplateColumns: "minmax(0, 1fr)", gap: 16 }}>
+          <Panel>
+            <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 16 }}>
+              <SectionLabel>Date &amp; time</SectionLabel>
+              {/* Remounts when the event changes, so the event's date is picked up */}
+              <BookingDatePicker key={selectedEventId || "none"} vendorId={vendor.id} defaultDate={selectedEvent?.date} />
+              <FieldError msg={errors.date} />
+
+              <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 12 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 8 }}>
+                  <Label className="text-sm font-medium">Start time</Label>
+                  <div className="relative">
+                    <Clock className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      name="startTime"
+                      type="time"
+                      value={startTime}
+                      onChange={(e) => setStartTime(e.target.value)}
+                      className="h-11 w-full min-w-0 pl-10"
+                    />
+                  </div>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 8 }}>
+                  <Label className="text-sm font-medium">End time</Label>
+                  <div className="relative">
+                    <Clock className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      name="endTime"
+                      type="time"
+                      value={endTime}
+                      onChange={(e) => setEndTime(e.target.value)}
+                      className="h-11 w-full min-w-0 pl-10"
+                    />
+                  </div>
                 </div>
               </div>
-            )}
-
-            <div className="bg-muted/60 p-4 rounded-xl flex gap-3 text-xs text-muted-foreground leading-relaxed">
-              <Info className="h-4 w-4 shrink-0 mt-0.5" />
-              <p>
-                This is a booking request. The vendor will review your details and confirm availability before payment is required.
-              </p>
+              <FieldError msg={errors.startTime} />
+              <FieldError msg={errors.endTime} />
             </div>
-          </CardContent>
-        </Card>
+          </Panel>
+
+          <Panel>
+            <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 16 }}>
+              <SectionLabel>Venue</SectionLabel>
+              <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 8 }}>
+                <Label className="text-sm font-medium">Venue location</Label>
+                <MalaysiaPlaceAutocomplete value={location} onChange={setLocation} />
+                <input type="hidden" name="location" value={location} />
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 8 }}>
+                <Label className="text-sm font-medium">Venue type</Label>
+                <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 10 }}>
+                  <Choice
+                    active={venueType === "INDOOR"}
+                    onClick={() => setVenueType((p) => (p === "INDOOR" ? "" : "INDOOR"))}
+                    icon={Home}
+                    label="Indoor"
+                  />
+                  <Choice
+                    active={venueType === "OUTDOOR"}
+                    onClick={() => setVenueType((p) => (p === "OUTDOOR" ? "" : "OUTDOOR"))}
+                    icon={Sun}
+                    label="Outdoor"
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 8 }}>
+                <Label className="text-sm font-medium">Venue access</Label>
+                <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 10 }}>
+                  <Choice
+                    active={venueAccess === "PRIVATE"}
+                    onClick={() => setVenueAccess((p) => (p === "PRIVATE" ? "" : "PRIVATE"))}
+                    icon={LockKeyhole}
+                    label="Private"
+                  />
+                  <Choice
+                    active={venueAccess === "PUBLIC"}
+                    onClick={() => setVenueAccess((p) => (p === "PUBLIC" ? "" : "PUBLIC"))}
+                    icon={Building2}
+                    label="Public"
+                  />
+                </div>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  <span className="font-medium">Private:</span> home, private estate, by-invite hall ·{" "}
+                  <span className="font-medium">Public:</span> park, open space, ticketed / walk-in
+                </p>
+              </div>
+            </div>
+          </Panel>
+        </div>
+
+        {/* ================= STEP 3 · DETAILS ================= */}
+        <div style={{ display: step === 2 ? "grid" : "none", gridTemplateColumns: "minmax(0, 1fr)", gap: 16 }}>
+          <Panel>
+            <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 16 }}>
+              <SectionLabel>Guests</SectionLabel>
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <p className="font-medium">Estimated guest count</p>
+                  {model === "PER_PAX" && (
+                    <p className="text-xs text-muted-foreground">Priced at {rm(basePrice)} per guest</p>
+                  )}
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    aria-label="Fewer guests"
+                    onClick={() => setGuests((g) => Math.max(1, (Number(g) || 0) - 10))}
+                    className="flex h-10 w-10 items-center justify-center rounded-full border border-border hover:bg-accent"
+                  >
+                    <Minus className="h-4 w-4" />
+                  </button>
+                  <Input
+                    id="guests"
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    step={1}
+                    value={guests}
+                    onChange={(e) => setGuests(e.target.value === "" ? "" : e.target.valueAsNumber ?? e.target.value)}
+                    placeholder="0"
+                    className="h-10 text-center font-semibold"
+                    style={{ width: 84 }}
+                  />
+                  <button
+                    type="button"
+                    aria-label="More guests"
+                    onClick={() => setGuests((g) => (Number(g) || 0) + 10)}
+                    className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground hover:opacity-90"
+                  >
+                    <Plus className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+              <FieldError msg={errors.guests} />
+
+              <div className="h-px w-full bg-border/70" />
+
+              <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 10 }}>
+                <div className="flex items-center justify-between">
+                  <Label className="m-0 text-sm font-medium">
+                    <Sparkles className="mr-1.5 inline h-4 w-4 -translate-y-[1px] text-primary/80" />
+                    Age range
+                  </Label>
+                  <span className="rounded-full bg-muted/70 px-2.5 py-1 text-xs font-medium text-muted-foreground">
+                    {minAge === "" ? 0 : minAge} – {maxAge === "" ? 100 : maxAge} yrs
+                  </span>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "72px 1fr 72px", alignItems: "center", gap: 12 }}>
+                  <Input
+                    type="number"
+                    min={0}
+                    max={100}
+                    className="h-10 text-center"
+                    value={minAge}
+                    onChange={(e) => setMinAge(e.target.value === "" ? "" : e.target.valueAsNumber ?? e.target.value)}
+                  />
+                  <div className="relative h-2.5 w-full rounded-full bg-muted">
+                    <div
+                      className="absolute top-0 h-2.5 rounded-full bg-gradient-to-r from-emerald-400 to-primary"
+                      style={{ left: `${ageMinPct}%`, width: `${Math.max(0, ageMaxPct - ageMinPct)}%` }}
+                    />
+                  </div>
+                  <Input
+                    type="number"
+                    min={0}
+                    max={100}
+                    className="h-10 text-center"
+                    value={maxAge}
+                    onChange={(e) => setMaxAge(e.target.value === "" ? "" : e.target.valueAsNumber ?? e.target.value)}
+                  />
+                </div>
+                <FieldError msg={errors.minAge} />
+                <FieldError msg={errors.maxAge} />
+              </div>
+            </div>
+          </Panel>
+
+          <Panel>
+            <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 16 }}>
+              <SectionLabel>Your budget (optional)</SectionLabel>
+              <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 12 }}>
+                {[
+                  { v: budgetMin, set: setBudgetMin, ph: "Minimum" },
+                  { v: budgetMax, set: setBudgetMax, ph: "Maximum" },
+                ].map((b) => (
+                  <div key={b.ph} className="relative">
+                    <span className="pointer-events-none absolute left-3 top-3 select-none text-sm font-medium text-muted-foreground">
+                      RM
+                    </span>
+                    <Input
+                      type="number"
+                      min={0}
+                      step={100}
+                      placeholder={b.ph}
+                      className="h-11 w-full min-w-0 pl-10"
+                      value={b.v}
+                      onChange={(e) => b.set(e.target.value === "" ? "" : e.target.valueAsNumber ?? e.target.value)}
+                    />
+                  </div>
+                ))}
+              </div>
+              <FieldError msg={errors.budgetMin} />
+              <FieldError msg={errors.budgetMax} />
+            </div>
+          </Panel>
+
+          <Panel>
+            <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 10 }}>
+              <SectionLabel>Note to the vendor</SectionLabel>
+              <Textarea
+                name="notes"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Themes, must-haves, dietary needs, setup preferences, or any questions for the vendor."
+                className="min-h-[130px] resize-y leading-relaxed"
+              />
+            </div>
+          </Panel>
+        </div>
+
+        {/* ================= STEP 4 · REVIEW ================= */}
+        <div style={{ display: step === 3 ? "grid" : "none", gridTemplateColumns: "minmax(0, 1fr)", gap: 16 }}>
+          <Panel>
+            <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 14 }}>
+              {[
+                {
+                  step: 0,
+                  icon: CalendarDays,
+                  label: "Event",
+                  value: selectedEvent?.title,
+                },
+                {
+                  step: 1,
+                  icon: Clock,
+                  label: "When",
+                  value: [shortDate(reviewDate), endTime ? `${startTime} – ${endTime}` : startTime]
+                    .filter(Boolean)
+                    .join(" · "),
+                },
+                {
+                  step: 1,
+                  icon: MapPin,
+                  label: "Where",
+                  value:
+                    [
+                      location,
+                      venueType ? (venueType === "INDOOR" ? "Indoor" : "Outdoor") : null,
+                      venueAccess ? (venueAccess === "PRIVATE" ? "Private" : "Public") : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") || "Not set",
+                },
+                {
+                  step: 2,
+                  icon: Users,
+                  label: "Guests",
+                  value: guests !== "" ? `${Number(guests).toLocaleString()} guests` : "Not set",
+                },
+              ].map((row) => (
+                <div key={row.label} className="flex items-start gap-3">
+                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent text-muted-foreground">
+                    <row.icon className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs text-muted-foreground">{row.label}</p>
+                    <p className="font-medium text-foreground" style={{ overflowWrap: "anywhere" }}>
+                      {row.value || "—"}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => goTo(row.step)}
+                    aria-label={`Edit ${row.label.toLowerCase()}`}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+              {notes.trim() && (
+                <div className="rounded-xl bg-muted/50 p-3 text-sm leading-relaxed text-foreground" style={{ whiteSpace: "pre-wrap" }}>
+                  {notes.trim()}
+                </div>
+              )}
+            </div>
+          </Panel>
+
+          <Panel>
+            <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 10 }}>
+              <SectionLabel>Price</SectionLabel>
+              <div className="flex justify-between gap-4 text-sm">
+                <span className="text-muted-foreground">{selectedService?.name}</span>
+                <span className="font-medium">
+                  {rm(basePrice)}
+                  {PRICE_UNIT[model] ?? ""}
+                </span>
+              </div>
+              {(model === "PER_PAX" || model === "PER_HOUR") && (
+                <div className="flex justify-between gap-4 text-sm">
+                  <span className="text-muted-foreground">{priceNote}</span>
+                  <span className="font-medium">{totalAmount !== null ? rm(totalAmount) : "—"}</span>
+                </div>
+              )}
+              <div className="flex items-baseline justify-between gap-4 border-t border-border pt-3">
+                <span className="font-semibold">Estimated total</span>
+                <span className="text-xl font-bold text-primary">{rm(shownTotal)}</span>
+              </div>
+            </div>
+          </Panel>
+
+          <Panel>
+            <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12 }}>
+              <SectionLabel>What happens next</SectionLabel>
+              {[
+                `${vendor.businessName} reviews your request and confirms availability.`,
+                "Once they accept, you pay using their payment QR and upload your receipt.",
+                "After the event, you and the vendor both mark the booking complete.",
+              ].map((line, i) => (
+                <div key={i} className="flex items-start gap-3 text-sm">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
+                    {i + 1}
+                  </span>
+                  <span className="leading-relaxed text-foreground">{line}</span>
+                </div>
+              ))}
+              <p className="text-xs text-muted-foreground">Nothing is charged until the vendor accepts.</p>
+            </div>
+          </Panel>
+        </div>
+      </div>
+
+      {/* ===== Sticky bottom bar: live total + navigation ===== */}
+      <div
+        className="border border-border bg-background/95 shadow-lg backdrop-blur"
+        style={{
+          position: "sticky",
+          bottom: 12,
+          zIndex: 20,
+          marginTop: 24,
+          borderRadius: 16,
+          padding: "10px 12px",
+          display: "flex",
+          alignItems: "center",
+          gap: 8,
+        }}
+      >
+        {/* The price never shrinks or gets cut off; the buttons make room for it */}
+        <div style={{ flex: "1 0 auto", minWidth: 0 }}>
+          <p className="text-xs text-muted-foreground" style={{ whiteSpace: "nowrap" }}>
+            Est. total
+          </p>
+          <p className="text-lg font-bold leading-tight" style={{ whiteSpace: "nowrap" }}>
+            {rm(shownTotal)}
+            {totalAmount === null && PRICE_UNIT[model] ? (
+              <span className="text-sm font-medium text-muted-foreground">{PRICE_UNIT[model]}</span>
+            ) : null}
+          </p>
+        </div>
+
+        {step > 0 ? (
+          <Button type="button" variant="outline" className="h-11 shrink-0 px-3" onClick={back}>
+            <ArrowLeft className="h-4 w-4" />
+            <span className="sr-only sm:not-sr-only sm:ml-1">Back</span>
+          </Button>
+        ) : (
+          <Button asChild type="button" variant="ghost" className="h-11 shrink-0 px-3">
+            <Link href={`/vendors/${vendor.id}`}>Cancel</Link>
+          </Button>
+        )}
+
+        {/* Separate keys = separate buttons. Without them React reuses the same
+            button and turns it into "submit" mid-click, so clicking Review sent the form. */}
+        {isLast ? (
+          <Button key="submit" type="submit" className="h-11 shrink-0 px-4" disabled={isLoading || userEvents.length === 0}>
+            {isLoading ? (
+              "Sending..."
+            ) : (
+              <>
+                {/* Shorter label on phones so the price fits */}
+                <span className="sm:hidden">Send request</span>
+                <span className="hidden sm:inline">Send booking request</span>
+              </>
+            )}
+          </Button>
+        ) : (
+          <Button key="next" type="button" className="h-11 shrink-0 px-4" onClick={next} disabled={step === 0 && userEvents.length === 0}>
+            {step === STEPS.length - 2 ? "Review" : "Next"}
+            <ArrowRight className="ml-1 h-4 w-4" />
+          </Button>
+        )}
       </div>
     </form>
   );
 }
-

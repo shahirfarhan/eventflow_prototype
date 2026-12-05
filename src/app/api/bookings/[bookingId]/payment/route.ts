@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { revalidatePath } from "next/cache"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
+import { notifyPaymentMade } from "@/lib/booking-notify"
 
 /**
  * POST /api/bookings/:id/payment   { receiptUrl: string }
@@ -58,6 +59,9 @@ export async function POST(
     },
     select: { id: true, status: true },
   })
+
+  // Tell the vendor a receipt is waiting for them to check
+  await notifyPaymentMade(booking.id)
 
   revalidatePath("/dashboard/bookings")
   return NextResponse.json({ ok: true, booking: updated })

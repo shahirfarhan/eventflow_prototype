@@ -17,17 +17,13 @@ import ResendVerificationButton from '@/components/resend-verification-button'
 import { TermsDialog } from '@/components/terms-dialog'
 import { PasswordChecklist } from '@/components/password-checklist'
 import { passwordSchema } from '@/lib/password-rules'
+import { BUSINESS_TYPES } from '@/lib/business-types'
 
 
 const MALAYSIAN_STATES = [
   'Johor', 'Kedah', 'Kelantan', 'Melaka', 'Negeri Sembilan', 'Pahang',
   'Perak', 'Perlis', 'Pulau Pinang', 'Sabah', 'Sarawak', 'Selangor',
   'Terengganu', 'Kuala Lumpur', 'Labuan', 'Putrajaya',
-]
-
-const BUSINESS_TYPES = [
-  'Photography', 'Venues', 'Food Catering', 'Decorations & Venue Setup',
-  'Entertainment', 'Logistics', 'Guest Management', 'Attire & Styling', "Gift"
 ]
 
 const registerSchema = z

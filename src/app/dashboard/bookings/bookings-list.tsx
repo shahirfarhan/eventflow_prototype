@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
 import { format, formatDistanceToNow } from "date-fns";
+import { ms as msLocale } from "date-fns/locale";
 
 import {
   AlertTriangle,
@@ -13,16 +14,19 @@ import {
   Check,
   ChevronDown,
   CreditCard,
+  FileText,
   Loader2,
   MessageSquare,
   Receipt,
   Search,
   ShieldCheck,
+  Star,
   X,
 } from "lucide-react";
 
 import OpenChatButton from "./open-chat-button";
 import { PayDialog } from "./pay-dialog";
+import { ReviewDialog, Stars } from "./review-dialog";
 import { cn } from "@/lib/utils";
 import {
   APP_TIME_ZONE,
@@ -33,6 +37,9 @@ import {
   buttonSecondary,
   formatRM,
 } from "@/components/dashboard/ui";
+import { getDictionary, type Dictionary, type Locale } from "@/lib/i18n";
+
+type BookingsText = Dictionary["bookingsList"];
 
 interface Booking {
   id: string;
@@ -53,10 +60,15 @@ interface Booking {
   specialRequests: string | null;
   vendorProvidedAt: string | null;
   organizerDisputedAt: string | null;
+  /** Mutual completion: both sides must mark the booking complete */
+  vendorCompletedAt?: string | Date | null;
+  organizerCompletedAt?: string | Date | null;
   /** Pay-by-QR: the planner's uploaded receipt, and when it was sent / verified */
   paymentReceiptUrl?: string | null;
   paymentSubmittedAt?: string | Date | null;
   paymentVerifiedAt?: string | Date | null;
+  /** The planner's review of the vendor (null = not reviewed yet) */
+  review?: { rating: number; comment: string | null } | null;
 
   event: {
     id: string;
@@ -95,6 +107,8 @@ interface BookingsListProps {
     id: string;
     title: string;
   }[];
+  /** "en" or "ms" (defaults to English) */
+  locale?: Locale;
 }
 
 type Tab = "requests" | "upcoming" | "past";
@@ -115,10 +129,10 @@ const dayKey = (value: string | Date) =>
     day: "2-digit",
   }).format(new Date(value));
 
-const getBookingName = (booking: Booking) =>
-  booking.service?.name ?? booking.package?.name ?? "Untitled booking";
+const getBookingName = (booking: Booking, fallback = "Untitled booking") =>
+  booking.service?.name ?? booking.package?.name ?? fallback;
 
-const plannerName = (booking: Booking) => booking.organizer?.name ?? "Planner";
+const plannerName = (booking: Booking, fallback = "Planner") => booking.organizer?.name ?? fallback;
 
 const timeRange = (booking: Booking) => {
   if (!booking.startTime && !booking.endTime) return null;
@@ -136,8 +150,9 @@ function tabFor(booking: Booking, today: string): Tab {
    MAIN
 ================================================================ */
 
-export default function BookingsList({ bookings, userRole, events }: BookingsListProps) {
+export default function BookingsList({ bookings, userRole, events, locale = "en" }: BookingsListProps) {
   const router = useRouter();
+  const t = getDictionary(locale).bookingsList;
   const isVendor = userRole === "VENDOR";
   // Admins see every booking but can't act on them
   const isAdmin = userRole === "ADMIN";
@@ -149,6 +164,30 @@ export default function BookingsList({ bookings, userRole, events }: BookingsLis
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // Phones: which card is opened as a drop-down (null = all closed)
   const [expandedId, setExpandedId] = useState<string | null>(null);
+
+  /* ---------- Planner review prompt ---------- */
+  // Reviews sent on this page (shown straight away, before the page refreshes)
+  const [myReviews, setMyReviews] = useState<Record<string, { rating: number; comment: string | null }>>({});
+  const [reviewForId, setReviewForId] = useState<string | null>(null);
+  const reviewFor = bookings.find((b) => b.id === reviewForId) ?? null;
+  const reviewOf = (b: Booking) => myReviews[b.id] ?? b.review ?? null;
+  const canReview = !isVendor && !isAdmin;
+
+  // On opening the page, prompt once for a completed booking the planner hasn't reviewed
+  useEffect(() => {
+    if (!canReview) return;
+    const due = bookings.find(
+      (b) =>
+        b.status === "COMPLETED" &&
+        b.review === null && // only when the page sends reviews (undefined = unknown)
+        !readFlag(`gaffers-review-asked-${b.id}`),
+    );
+    if (due) {
+      setFlag(`gaffers-review-asked-${due.id}`);
+      setReviewForId(due.id);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   /* ---------- Split into tabs ---------- */
 
@@ -174,7 +213,7 @@ export default function BookingsList({ bookings, userRole, events }: BookingsLis
     if (selectedEventId !== "all" && b.event?.id !== selectedEventId) return false;
     const q = query.trim().toLowerCase();
     if (!q) return true;
-    return [b.event?.title, b.organizer?.name, b.vendor?.businessName, getBookingName(b)]
+    return [b.event?.title, b.organizer?.name, b.vendor?.businessName, getBookingName(b, t.untitledBooking)]
       .filter(Boolean)
       .some((text) => text!.toLowerCase().includes(q));
   });
@@ -192,7 +231,8 @@ export default function BookingsList({ bookings, userRole, events }: BookingsLis
   ============================================================ */
 
   const handleStatusUpdate = async (id: string, newStatus: string) => {
-    if (!confirm(`Are you sure you want to mark this booking as ${newStatus}?`)) return;
+    const word = t.statusWords[newStatus] ?? newStatus.toLowerCase();
+    if (!confirm(t.confirmStatus(word))) return;
 
     setProcessingId(id);
     try {
@@ -203,10 +243,10 @@ export default function BookingsList({ bookings, userRole, events }: BookingsLis
       });
       if (!response.ok) throw new Error("Failed to update booking");
 
-      toast.success(`Booking marked as ${newStatus}`);
+      toast.success(t.markedAs(word));
       router.refresh();
     } catch {
-      toast.error("Something went wrong");
+      toast.error(t.somethingWrong);
     } finally {
       setProcessingId(null);
     }
@@ -222,17 +262,17 @@ export default function BookingsList({ bookings, userRole, events }: BookingsLis
         const text = await res.text().catch(() => "");
         throw new Error(text || "Failed to mark provided");
       }
-      toast.success("Marked as provided");
+      toast.success(t.markedProvided);
       router.refresh();
     } catch (e: any) {
-      toast.error(e?.message || "Something went wrong");
+      toast.error(e?.message || t.somethingWrong);
     } finally {
       setProcessingId(null);
     }
   };
 
   const dispute = async (bookingId: string) => {
-    if (!confirm("Are you sure you want to dispute this booking?")) return;
+    if (!confirm(t.confirmDispute)) return;
 
     setProcessingId(bookingId);
     try {
@@ -241,10 +281,10 @@ export default function BookingsList({ bookings, userRole, events }: BookingsLis
         const text = await res.text().catch(() => "");
         throw new Error(text || "Failed to dispute");
       }
-      toast.success("Dispute opened");
+      toast.success(t.disputeOpened);
       router.refresh();
     } catch (e: any) {
-      toast.error(e?.message || "Something went wrong");
+      toast.error(e?.message || t.somethingWrong);
     } finally {
       setProcessingId(null);
     }
@@ -256,15 +296,38 @@ export default function BookingsList({ bookings, userRole, events }: BookingsLis
       const res = await fetch(`/api/bookings/${bookingId}/messages`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content: "Has the service been provided today?" }),
+        body: JSON.stringify({ content: t.askProvidedMessage }),
       });
       if (!res.ok) {
         const text = await res.text().catch(() => "");
         throw new Error(text || "Failed to send message");
       }
-      toast.success("Message sent to vendor");
+      toast.success(t.messageSent);
     } catch (e: any) {
-      toast.error(e?.message || "Something went wrong");
+      toast.error(e?.message || t.somethingWrong);
+    } finally {
+      setProcessingId(null);
+    }
+  };
+
+  /** Vendor or planner marks a paid booking complete; it's COMPLETED once both have */
+  const markComplete = async (bookingId: string) => {
+    if (!confirm(t.confirmComplete)) return;
+
+    setProcessingId(bookingId);
+    try {
+      const res = await fetch(`/api/bookings/${bookingId}/complete`, { method: "POST" });
+      const json = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(json?.error || t.somethingWrong);
+      toast.success(json?.completed ? t.bookingCompleted : t.completeWaiting);
+      // Planner's click finished the booking → ask for a review right away
+      if (json?.completed && canReview) {
+        setFlag(`gaffers-review-asked-${bookingId}`);
+        setReviewForId(bookingId);
+      }
+      router.refresh();
+    } catch (e: any) {
+      toast.error(e?.message || t.somethingWrong);
     } finally {
       setProcessingId(null);
     }
@@ -274,9 +337,7 @@ export default function BookingsList({ bookings, userRole, events }: BookingsLis
   const reviewPayment = async (bookingId: string, action: "verify" | "reject") => {
     if (
       action === "reject" &&
-      !confirm(
-        "Mark this payment as not received? The planner will be asked to pay and upload a receipt again.",
-      )
+      !confirm(t.confirmNotReceived)
     )
       return;
 
@@ -288,11 +349,11 @@ export default function BookingsList({ bookings, userRole, events }: BookingsLis
         body: JSON.stringify({ action }),
       });
       const json = await res.json().catch(() => null);
-      if (!res.ok) throw new Error(json?.error || "Could not update the payment");
-      toast.success(action === "verify" ? "Payment verified" : "Payment marked as not received");
+      if (!res.ok) throw new Error(json?.error || t.couldNotUpdatePayment);
+      toast.success(action === "verify" ? t.paymentVerified : t.paymentNotReceived);
       router.refresh();
     } catch (e: any) {
-      toast.error(e?.message || "Something went wrong");
+      toast.error(e?.message || t.somethingWrong);
     } finally {
       setProcessingId(null);
     }
@@ -307,21 +368,17 @@ export default function BookingsList({ bookings, userRole, events }: BookingsLis
       <div className="rounded-2xl border border-dashed border-border bg-card">
         <EmptyState
           icon={<CalendarCheck className="h-5 w-5" />}
-          title="No bookings yet"
-          description={
-            isVendor
-              ? "When planners request your services, they'll show up here."
-              : "You haven't made any booking requests yet."
-          }
+          title={t.noBookings}
+          description={isVendor ? t.noBookingsVendor : t.noBookingsPlanner}
         />
       </div>
     );
   }
 
   const tabs: { id: Tab; label: string }[] = [
-    { id: "requests", label: "Requests" },
-    { id: "upcoming", label: "Upcoming" },
-    { id: "past", label: "Past" },
+    { id: "requests", label: t.tabRequests },
+    { id: "upcoming", label: t.tabUpcoming },
+    { id: "past", label: t.tabPast },
   ];
 
   return (
@@ -366,11 +423,11 @@ export default function BookingsList({ bookings, userRole, events }: BookingsLis
               <select
                 value={selectedEventId}
                 onChange={(e) => setSelectedEventId(e.target.value)}
-                aria-label="Filter by event"
+                aria-label={t.filterByEvent}
                 // appearance-none hides the browser's own arrow so ours sits neatly inside
                 className="h-11 w-full appearance-none truncate rounded-xl border border-border bg-card pl-3 pr-10 text-base font-medium text-foreground outline-none focus-visible:border-foreground sm:text-sm"
               >
-                <option value="all">All events</option>
+                <option value="all">{t.allEvents}</option>
                 {events.map((event) => (
                   <option key={event.id} value={event.id}>
                     {event.title}
@@ -391,11 +448,7 @@ export default function BookingsList({ bookings, userRole, events }: BookingsLis
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={
-                isAdmin
-                  ? "Search planner, vendor or event"
-                  : isVendor
-                    ? "Search planner or event"
-                    : "Search vendor or event"
+                isAdmin ? t.searchAdmin : isVendor ? t.searchVendorRole : t.searchPlannerRole
               }
               className="w-full bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
             />
@@ -411,15 +464,9 @@ export default function BookingsList({ bookings, userRole, events }: BookingsLis
         <div className="rounded-2xl border border-dashed border-border bg-card">
           <EmptyState
             icon={<CalendarCheck className="h-5 w-5" />}
-            title={query || selectedEventId !== "all" ? "No matches" : `No ${tab} bookings`}
+            title={query || selectedEventId !== "all" ? t.noMatches : t.emptyTitle[tab]}
             description={
-              query || selectedEventId !== "all"
-                ? "Try a different search or event."
-                : tab === "requests"
-                  ? "New booking requests will appear here."
-                  : tab === "upcoming"
-                    ? "Accepted bookings for future dates will appear here."
-                    : "Finished, declined and cancelled bookings will appear here."
+              query || selectedEventId !== "all" ? t.tryDifferent : t.emptyDesc[tab]
             }
           />
         </div>
@@ -432,9 +479,9 @@ export default function BookingsList({ bookings, userRole, events }: BookingsLis
               const activeDesktop = selected?.id === b.id;
               const expanded = expandedId === b.id;
               const counterparty = isAdmin
-                ? `${plannerName(b)} → ${b.vendor?.businessName ?? "Vendor"}`
+                ? `${plannerName(b, t.planner)} → ${b.vendor?.businessName ?? t.vendor}`
                 : isVendor
-                  ? plannerName(b)
+                  ? plannerName(b, t.planner)
                   : b.vendor?.businessName;
               return (
                 <div key={b.id} className="min-w-0">
@@ -457,17 +504,17 @@ export default function BookingsList({ bookings, userRole, events }: BookingsLis
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-3">
                         <p className="min-w-0 truncate font-semibold text-foreground">
-                          {b.event?.title ?? "Event"}
+                          {b.event?.title ?? t.event}
                         </p>
                         <p className="shrink-0 font-semibold text-foreground">{formatRM(b.price)}</p>
                       </div>
                       <p className="truncate text-sm text-muted-foreground">
-                        {counterparty} · {getBookingName(b)}
+                        {counterparty} · {getBookingName(b, t.untitledBooking)}
                       </p>
                       <div className="mt-2 flex items-center justify-between gap-2">
                         {b.status === "PENDING" ? (
                           <p className="text-sm font-semibold text-amber-800">
-                            {isVendor ? "Waiting for your reply" : "Waiting for vendor"}
+                            {isVendor ? t.waitingYourReply : t.waitingVendor}
                           </p>
                         ) : (
                           <StatusBadge status={b.status} />
@@ -487,6 +534,8 @@ export default function BookingsList({ bookings, userRole, events }: BookingsLis
                     <div className="mt-2 lg:hidden">
                       <BookingDetail
                         compact
+                        t={t}
+                        locale={locale}
                         booking={b}
                         isEventDay={isEventDay(b)}
                 isVendor={isVendor}
@@ -498,6 +547,10 @@ export default function BookingsList({ bookings, userRole, events }: BookingsLis
                 onDispute={dispute}
                 onAskProvided={askProvided}
                 onReviewPayment={reviewPayment}
+                onComplete={markComplete}
+                review={reviewOf(b)}
+                canReview={canReview}
+                onReview={setReviewForId}
                       />
                     </div>
                   )}
@@ -507,7 +560,7 @@ export default function BookingsList({ bookings, userRole, events }: BookingsLis
 
             {isVendor && tab === "requests" && (
               <p className="px-1 pt-1 text-sm text-muted-foreground">
-                Tip: replying within a few hours helps planners lock you in before they look elsewhere.
+                {t.replyTip}
               </p>
             )}
           </div>
@@ -516,6 +569,8 @@ export default function BookingsList({ bookings, userRole, events }: BookingsLis
           <div className="hidden min-w-0 lg:sticky lg:top-6 lg:col-span-3 lg:block">
             {selected && (
               <BookingDetail
+                t={t}
+                locale={locale}
                 booking={selected}
                 isEventDay={isEventDay(selected)}
                 isVendor={isVendor}
@@ -527,13 +582,49 @@ export default function BookingsList({ bookings, userRole, events }: BookingsLis
                 onDispute={dispute}
                 onAskProvided={askProvided}
                 onReviewPayment={reviewPayment}
+                onComplete={markComplete}
+                review={reviewOf(selected)}
+                canReview={canReview}
+                onReview={setReviewForId}
               />
             )}
           </div>
         </div>
       )}
+
+      {reviewFor && (
+        <ReviewDialog
+          open
+          bookingId={reviewFor.id}
+          vendorName={reviewFor.vendor?.businessName ?? t.theVendor}
+          initial={reviewOf(reviewFor)}
+          t={t}
+          onClose={() => setReviewForId(null)}
+          onDone={(r) => {
+            setMyReviews((m) => ({ ...m, [reviewFor.id]: r }));
+            setReviewForId(null);
+            router.refresh();
+          }}
+        />
+      )}
     </div>
   );
+}
+
+/* Remember which bookings we've already prompted for (per browser; safe if storage is blocked) */
+function readFlag(key: string) {
+  try {
+    return window.localStorage.getItem(key) === "1";
+  } catch {
+    return false;
+  }
+}
+function setFlag(key: string) {
+  try {
+    window.localStorage.setItem(key, "1");
+  } catch {
+    /* ignore */
+  }
 }
 
 /* ================================================================
@@ -541,6 +632,8 @@ export default function BookingsList({ bookings, userRole, events }: BookingsLis
 ================================================================ */
 
 function BookingDetail({
+  t,
+  locale,
   booking,
   compact = false,
   isVendor,
@@ -553,7 +646,13 @@ function BookingDetail({
   onDispute,
   onAskProvided,
   onReviewPayment,
+  onComplete,
+  review,
+  canReview = false,
+  onReview,
 }: {
+  t: BookingsText;
+  locale: Locale;
   booking: Booking;
   /** Phones: the card above already shows the title, so skip it and tighten spacing */
   compact?: boolean;
@@ -568,13 +667,25 @@ function BookingDetail({
   onDispute: (id: string) => void;
   onAskProvided: (id: string) => void;
   onReviewPayment: (id: string, action: "verify" | "reject") => void;
+  onComplete: (id: string) => void;
+  review?: { rating: number; comment: string | null } | null;
+  canReview?: boolean;
+  onReview?: (id: string) => void;
 }) {
-  const name = getBookingName(booking);
-  const planner = plannerName(booking);
+  const name = getBookingName(booking, t.untitledBooking);
+  const planner = plannerName(booking, t.planner);
+  const dfLocale = locale === "ms" ? { locale: msLocale } : {};
+  const ago = (d: string | Date) => formatDistanceToNow(new Date(d), { addSuffix: true, ...dfLocale });
   const isPending = booking.status === "PENDING";
   const live = ACTIVE_STATUSES.includes(booking.status);
   const awaitingVerification = booking.status === "PAYMENT_PENDING";
   const [payOpen, setPayOpen] = useState(false);
+
+  /* ---------- Mutual completion (only once paid) ---------- */
+  const isPaid = booking.status === "PAID";
+  const myCompleted = isVendor ? booking.vendorCompletedAt : booking.organizerCompletedAt;
+  const otherCompleted = isVendor ? booking.organizerCompletedAt : booking.vendorCompletedAt;
+  const otherName = isVendor ? planner : booking.vendor?.businessName ?? t.theVendor;
 
   /* ---------- Vendor: is that day already taken? ---------- */
   const clash = isVendor
@@ -588,51 +699,51 @@ function BookingDetail({
 
   /* ---------- Info grid ---------- */
   const cells: { label: string; value: string; tone?: "good" | "warn" }[] = [
-    { label: "Date", value: format(new Date(booking.date), compact ? "EEE, d MMM yy" : "EEE, d MMM yyyy") },
+    { label: t.date, value: format(new Date(booking.date), compact ? "EEE, d MMM yy" : "EEE, d MMM yyyy", dfLocale) },
   ];
   const time = timeRange(booking);
-  if (time) cells.push({ label: "Time", value: time });
-  if (typeof booking.guests === "number") cells.push({ label: "Guests", value: `${booking.guests} pax` });
-  if (booking.location) cells.push({ label: "Venue", value: booking.location });
-  cells.push({ label: booking.package ? "Package price" : "Price", value: formatRM(booking.price) });
+  if (time) cells.push({ label: t.time, value: time });
+  if (typeof booking.guests === "number") cells.push({ label: t.guests, value: t.pax(booking.guests) });
+  if (booking.location) cells.push({ label: t.venue, value: booking.location });
+  cells.push({ label: booking.package ? t.packagePrice : t.price, value: formatRM(booking.price) });
 
   const setting = [
-    booking.venueType === "INDOOR" ? "Indoor" : null,
-    booking.venueType === "OUTDOOR" ? "Outdoor" : null,
-    booking.venueAccess === "PRIVATE" ? "Private" : null,
-    booking.venueAccess === "PUBLIC" ? "Public" : null,
+    booking.venueType === "INDOOR" ? t.indoor : null,
+    booking.venueType === "OUTDOOR" ? t.outdoor : null,
+    booking.venueAccess === "PRIVATE" ? t.private : null,
+    booking.venueAccess === "PUBLIC" ? t.public : null,
   ].filter(Boolean);
-  if (setting.length > 0) cells.push({ label: "Setting", value: setting.join(" · ") });
+  if (setting.length > 0) cells.push({ label: t.setting, value: setting.join(" · ") });
 
   if (booking.budgetMin !== null || booking.budgetMax !== null) {
     cells.push({
-      label: "Budget",
+      label: t.budget,
       value:
         booking.budgetMin !== null && booking.budgetMax !== null
           ? `RM ${booking.budgetMin.toLocaleString()} – ${booking.budgetMax.toLocaleString()}`
           : booking.budgetMin !== null
             ? `RM ${booking.budgetMin.toLocaleString()}+`
-            : `Up to RM ${booking.budgetMax!.toLocaleString()}`,
+            : `${t.upTo} RM ${booking.budgetMax!.toLocaleString()}`,
     });
   }
 
   if (booking.minAge !== null || booking.maxAge !== null) {
     cells.push({
-      label: "Ages",
+      label: t.ages,
       value:
         booking.minAge !== null && booking.maxAge !== null
           ? `${booking.minAge} – ${booking.maxAge}`
           : booking.minAge !== null
             ? `${booking.minAge}+`
-            : `Up to ${booking.maxAge}`,
+            : `${t.upTo} ${booking.maxAge}`,
     });
   }
 
   if (isVendor && isPending) {
     cells.push(
       clash
-        ? { label: "Your calendar", value: `Booked: ${clash.event?.title ?? "another event"}`, tone: "warn" }
-        : { label: "Your calendar", value: "Free that day", tone: "good" },
+        ? { label: t.yourCalendar, value: t.bookedFor(clash.event?.title ?? t.anotherEvent), tone: "warn" }
+        : { label: t.yourCalendar, value: t.freeThatDay, tone: "good" },
     );
   }
 
@@ -640,7 +751,7 @@ function BookingDetail({
   const blanks = (6 - (cells.length % 6)) % 6;
 
   const chatDescription =
-    [booking.event?.title ? `Event: ${booking.event.title}` : null, `Booking: ${name}`]
+    [booking.event?.title ? t.chatEvent(booking.event.title) : null, t.chatBooking(name)]
       .filter(Boolean)
       .join(" • ") || undefined;
 
@@ -655,15 +766,14 @@ function BookingDetail({
       <div className={cn("flex-wrap items-center justify-between gap-3", compact ? "hidden" : "flex")}>
         {isPending ? (
           <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold tracking-wider text-amber-800">
-            {isVendor ? "NEW REQUEST" : "REQUEST SENT"}
+            {isVendor ? t.newRequest : t.requestSent}
           </span>
         ) : (
           <StatusBadge status={booking.status} />
         )}
         {booking.createdAt && (
           <p className="text-sm text-muted-foreground">
-            {isVendor ? "Received" : "Sent"}{" "}
-            {formatDistanceToNow(new Date(booking.createdAt), { addSuffix: true })}
+            {isVendor ? t.received : t.sent} {ago(booking.createdAt)}
           </p>
         )}
       </div>
@@ -680,23 +790,21 @@ function BookingDetail({
       <p className={cn("text-muted-foreground", compact ? "text-sm" : "mt-1")}>
         {isVendor ? (
           <>
-            Requested by <span className="font-semibold text-foreground">{planner}</span>
+            {t.requestedBy} <span className="font-semibold text-foreground">{planner}</span>
           </>
         ) : (
           <>
-            With{" "}
+            {t.with}{" "}
             <Link
               href={`/vendors/${booking.vendor?.id}`}
               className="font-semibold text-foreground underline-offset-4 hover:underline"
             >
-              {booking.vendor?.businessName ?? "Unknown vendor"}
+              {booking.vendor?.businessName ?? t.unknownVendor}
             </Link>
           </>
         )}
-        {booking.event?.title && <> for {booking.event.title}</>}
-        {compact && booking.createdAt && (
-          <> · {formatDistanceToNow(new Date(booking.createdAt), { addSuffix: true })}</>
-        )}
+        {booking.event?.title && <> {t.forEvent} {booking.event.title}</>}
+        {compact && booking.createdAt && <> · {ago(booking.createdAt)}</>}
       </p>
 
       {/* Info grid */}
@@ -733,7 +841,7 @@ function BookingDetail({
       {booking.specialRequests && (
         <div className="mt-4 rounded-xl bg-muted px-4 py-3 text-sm leading-relaxed text-foreground sm:mt-5 sm:px-5 sm:py-4 sm:text-base">
           <span className="font-semibold">
-            {isVendor ? `Note from ${planner}: ` : "Your note: "}
+            {isVendor ? t.noteFrom(planner) : t.yourNote}
           </span>
           <span className="whitespace-pre-wrap">{booking.specialRequests}</span>
         </div>
@@ -742,7 +850,7 @@ function BookingDetail({
       {booking.organizerDisputedAt && (
         <div className="mt-5 inline-flex items-center gap-2 rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">
           <AlertTriangle className="h-4 w-4" />
-          Disputed
+          {t.disputed}
         </div>
       )}
 
@@ -762,10 +870,10 @@ function BookingDetail({
               target="_blank"
               rel="noopener noreferrer"
               className="h-20 w-16 shrink-0 overflow-hidden rounded-lg border border-black/10 bg-white"
-              title="Open receipt"
+              title={t.openReceipt}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={booking.paymentReceiptUrl} alt="Payment receipt" className="h-full w-full object-cover" />
+              <img src={booking.paymentReceiptUrl} alt={t.paymentReceipt} className="h-full w-full object-cover" />
             </a>
           ) : (
             <Receipt className="mt-0.5 h-5 w-5 shrink-0" />
@@ -774,18 +882,18 @@ function BookingDetail({
             <p className="font-semibold">
               {awaitingVerification
                 ? isVendor
-                  ? `${planner} says they've paid ${formatRM(booking.price)}`
-                  : "Receipt sent. Waiting for the vendor to verify"
-                : "Payment verified"}
+                  ? t.plannerSaysPaid(planner, formatRM(booking.price))
+                  : t.receiptSentWaiting
+                : t.paymentVerified}
             </p>
             <p className="mt-0.5">
               {awaitingVerification
                 ? isVendor
-                  ? "Check this amount has arrived in your account before verifying."
-                  : `${booking.vendor?.businessName ?? "The vendor"} will confirm once they've checked your payment.`
+                  ? t.checkArrived
+                  : t.vendorWillConfirm(booking.vendor?.businessName ?? t.theVendor)
                 : booking.paymentVerifiedAt
-                  ? `Confirmed ${formatDistanceToNow(new Date(booking.paymentVerifiedAt), { addSuffix: true })}.`
-                  : "The vendor has confirmed this payment."}
+                  ? t.confirmedAgo(ago(booking.paymentVerifiedAt))
+                  : t.vendorConfirmed}
             </p>
             {booking.paymentReceiptUrl && (
               <a
@@ -794,9 +902,82 @@ function BookingDetail({
                 rel="noopener noreferrer"
                 className="mt-1 inline-block font-semibold underline underline-offset-4"
               >
-                View receipt
+                {t.viewReceipt}
               </a>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Completed by both sides → invoice */}
+      {booking.status === "COMPLETED" && (
+        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-3 sm:mt-5 sm:p-4">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-700">
+            <FileText className="h-5 w-5" />
+          </span>
+          <div className="min-w-0 flex-1" style={{ flexBasis: 200 }}>
+            <p className="text-sm font-semibold text-foreground">{t.invoiceTitle}</p>
+            <p className="text-sm text-muted-foreground">{t.invoiceDesc}</p>
+          </div>
+          <Link
+            href={`/dashboard/bookings/${booking.id}/invoice`}
+            target="_blank"
+            rel="noopener"
+            className={buttonPrimary}
+          >
+            <FileText className="h-4 w-4" />
+            {t.generateInvoice}
+          </Link>
+        </div>
+      )}
+
+      {/* Planner: review the vendor once completed */}
+      {booking.status === "COMPLETED" && canReview && (
+        review ? (
+          <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-3 sm:p-4">
+            <div className="min-w-0 flex-1" style={{ flexBasis: 200 }}>
+              <p className="text-sm font-semibold text-foreground">{t.yourReview}</p>
+              <div className="mt-1">
+                <Stars value={review.rating} size={16} />
+              </div>
+              {review.comment && (
+                <p className="mt-1 text-sm text-muted-foreground" style={{ whiteSpace: "pre-wrap" }}>
+                  {review.comment}
+                </p>
+              )}
+            </div>
+            <button type="button" className={buttonSecondary} onClick={() => onReview?.(booking.id)}>
+              {t.editReview}
+            </button>
+          </div>
+        ) : (
+          <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 sm:p-4">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white text-amber-500">
+              <Star className="h-5 w-5 fill-amber-400" />
+            </span>
+            <div className="min-w-0 flex-1" style={{ flexBasis: 200 }}>
+              <p className="text-sm font-semibold text-amber-950">
+                {t.reviewPromptTitle(booking.vendor?.businessName ?? t.theVendor)}
+              </p>
+              <p className="text-sm text-amber-900">{t.reviewPromptDesc}</p>
+            </div>
+            <button type="button" className={buttonPrimary} onClick={() => onReview?.(booking.id)}>
+              <Star className="h-4 w-4" />
+              {t.leaveReview}
+            </button>
+          </div>
+        )
+      )}
+
+      {/* Completion: who has confirmed so far */}
+      {isPaid && !readOnly && (myCompleted || otherCompleted) && (
+        <div className="mt-4 flex items-start gap-3 rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm leading-relaxed text-sky-900 sm:mt-5 sm:p-4">
+          <Check className="mt-0.5 h-5 w-5 shrink-0" />
+          <div className="min-w-0">
+            <p className="font-semibold">
+              {myCompleted ? t.waitingOther(otherName) : t.otherMarked(otherName)}
+            </p>
+            <p className="mt-0.5">{myCompleted ? t.waitingOtherDesc : t.otherMarkedDesc}</p>
           </div>
         </div>
       )}
@@ -815,13 +996,13 @@ function BookingDetail({
           bookingId={booking.id}
           // Must be the other person's USER id (booking.vendor.id is the vendor profile id)
           peerUserId={isVendor ? booking.organizer?.id : booking.vendor.userId}
-          fallbackTitle={isVendor ? `Planner — ${planner}` : booking.vendor.businessName}
+          fallbackTitle={isVendor ? t.plannerChat(planner) : booking.vendor.businessName}
           fallbackDescription={chatDescription}
           className={buttonSecondary}
           disabled={busy}
         >
           <MessageSquare className="h-4 w-4" />
-          {isVendor ? "Message" : "Message vendor"}
+          {isVendor ? t.message : t.messageVendor}
         </OpenChatButton>
 
         <div className="flex flex-col gap-2 sm:ml-auto sm:flex-row">
@@ -835,7 +1016,7 @@ function BookingDetail({
                 disabled={busy}
               >
                 <X className="h-4 w-4" />
-                Decline
+                {t.decline}
               </button>
               <button
                 type="button"
@@ -844,7 +1025,7 @@ function BookingDetail({
                 disabled={busy}
               >
                 <Check className="h-4 w-4" />
-                Accept booking
+                {t.acceptBooking}
               </button>
             </>
           )}
@@ -858,7 +1039,7 @@ function BookingDetail({
               disabled={busy}
             >
               <Ban className="h-4 w-4" />
-              Cancel request
+              {t.cancelRequest}
             </button>
           )}
 
@@ -871,7 +1052,7 @@ function BookingDetail({
               disabled={busy}
             >
               <CreditCard className="h-4 w-4" />
-              Pay now
+              {t.payNow}
             </button>
           )}
 
@@ -885,7 +1066,7 @@ function BookingDetail({
                 disabled={busy}
               >
                 <X className="h-4 w-4" />
-                Not received
+                {t.notReceived}
               </button>
               <button
                 type="button"
@@ -894,7 +1075,7 @@ function BookingDetail({
                 disabled={busy}
               >
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-                Verify payment
+                {t.verifyPayment}
               </button>
             </>
           )}
@@ -908,20 +1089,20 @@ function BookingDetail({
               disabled={busy}
             >
               <Check className="h-4 w-4" />
-              Service provided
+              {t.serviceProvided}
             </button>
           )}
 
-          {/* Vendor → Complete */}
-          {isVendor && booking.status === "PAID" && (
+          {/* Vendor AND planner → Mark complete (booking completes once both have) */}
+          {isPaid && !myCompleted && (
             <button
               type="button"
-              className={buttonSecondary}
-              onClick={() => onStatus(booking.id, "COMPLETED")}
+              className={otherCompleted ? buttonPrimary : buttonSecondary}
+              onClick={() => onComplete(booking.id)}
               disabled={busy}
             >
               <Check className="h-4 w-4" />
-              Mark complete
+              {t.markComplete}
             </button>
           )}
 
@@ -933,7 +1114,7 @@ function BookingDetail({
               onClick={() => onAskProvided(booking.id)}
               disabled={busy}
             >
-              Has the service been provided?
+              {t.askProvidedButton}
             </button>
           )}
 
@@ -946,7 +1127,7 @@ function BookingDetail({
               disabled={busy}
             >
               <Ban className="h-4 w-4" />
-              Dispute
+              {t.dispute}
             </button>
           )}
         </div>
@@ -962,7 +1143,7 @@ function BookingDetail({
           amount={booking.price}
           bookingName={name}
           eventTitle={booking.event?.title}
-          vendorName={booking.vendor?.businessName ?? "the vendor"}
+          vendorName={booking.vendor?.businessName ?? t.theVendorLower}
           qrUrl={booking.vendor?.paymentQrUrl}
         />
       )}

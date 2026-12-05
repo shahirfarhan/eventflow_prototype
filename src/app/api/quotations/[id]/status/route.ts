@@ -6,6 +6,7 @@ import {
   notifyVendorQuotationAccepted,
   notifyVendorQuotationRejected,
 } from "@/lib/notifications";
+import { notifyAdmin } from "@/lib/admin-notify";
 
 const statusSchema = z.object({
   status: z.enum(["PENDING", "ACCEPTED", "REJECTED"]),
@@ -164,6 +165,26 @@ export async function POST(
         time: quotation.time,
       };
       const vendorUserId = quotation.vendor?.userId ?? quotation.senderId;
+
+      // Tell the Gaffers team when a planner accepts or declines a quote
+      if (nextStatus === "ACCEPTED" || nextStatus === "REJECTED") {
+        notifyAdmin({
+          subject: `Quotation ${nextStatus === "ACCEPTED" ? "accepted" : "declined"}: ${
+            notifCtx.vendorBusinessName ?? "Vendor"
+          } · RM ${Number(quotation.price).toLocaleString("en-MY")}`,
+          fields: [
+            ["Planner", notifCtx.organizerName],
+            ["Vendor", notifCtx.vendorBusinessName],
+            ["Service", notifCtx.serviceName],
+            ["Package", notifCtx.packageName],
+            ["Event", notifCtx.eventTitle],
+            ["Price", `RM ${Number(quotation.price).toLocaleString("en-MY")}`],
+            ["Date", quotation.date ? quotation.date.toDateString() : null],
+            ["Time", quotation.time],
+          ],
+          link: "/dashboard/bookings",
+        });
+      }
 
       if (nextStatus === "ACCEPTED" && vendorUserId) {
         void notifyVendorQuotationAccepted(vendorUserId, notifCtx).catch((e) =>
