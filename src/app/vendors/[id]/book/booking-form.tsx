@@ -46,6 +46,21 @@ const STEPS = [
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
+/**
+ * iPhone Safari gives <input type="time"> its own minimum width and ignores ours,
+ * so two side by side overflow and overlap. Turning off its native look fixes that.
+ */
+const timeInputStyle: React.CSSProperties = {
+  WebkitAppearance: "none",
+  appearance: "none",
+  display: "block",
+  width: "100%",
+  minWidth: 0,
+  maxWidth: "100%",
+  boxSizing: "border-box",
+  paddingRight: 8,
+};
+
 const rm = (v: number) => `RM ${Number(v || 0).toLocaleString("en-MY")}`;
 
 const PRICE_UNIT: Record<string, string> = {
@@ -359,6 +374,10 @@ export default function BookingForm({ vendor, selectedService, userEvents }: Boo
       style={{ minWidth: 0, maxWidth: "min(42rem, 100%)", boxSizing: "border-box" }}
     >
       <div ref={topRef} style={{ scrollMarginTop: 96 }} />
+      <style>{`
+        .booking-time::-webkit-date-and-time-value { text-align: left; }
+        .booking-time::-webkit-datetime-edit { padding: 0; }
+      `}</style>
 
       {/* ===== Vendor + service header ===== */}
       <div className="flex items-center gap-3" style={{ marginBottom: 20 }}>
@@ -497,29 +516,31 @@ export default function BookingForm({ vendor, selectedService, userEvents }: Boo
               <FieldError msg={errors.date} />
 
               <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 12 }}>
-                <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 8 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 8, minWidth: 0 }}>
                   <Label className="text-sm font-medium">Start time</Label>
-                  <div className="relative">
+                  <div className="relative" style={{ minWidth: 0 }}>
                     <Clock className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" />
                     <Input
                       name="startTime"
                       type="time"
+                      style={timeInputStyle}
                       value={startTime}
                       onChange={(e) => setStartTime(e.target.value)}
-                      className="h-11 w-full min-w-0 pl-10"
+                      className="booking-time h-11 w-full min-w-0 pl-10"
                     />
                   </div>
                 </div>
-                <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 8 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 8, minWidth: 0 }}>
                   <Label className="text-sm font-medium">End time</Label>
-                  <div className="relative">
+                  <div className="relative" style={{ minWidth: 0 }}>
                     <Clock className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" />
                     <Input
                       name="endTime"
                       type="time"
+                      style={timeInputStyle}
                       value={endTime}
                       onChange={(e) => setEndTime(e.target.value)}
-                      className="h-11 w-full min-w-0 pl-10"
+                      className="booking-time h-11 w-full min-w-0 pl-10"
                     />
                   </div>
                 </div>
