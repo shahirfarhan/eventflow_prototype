@@ -232,7 +232,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ bookin
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 16 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/icon.svg" alt="" style={{ width: 36, height: 36, borderRadius: 8 }} />
+            <img src="/gaffers_logo.png" alt="" style={{ width: 36, height: 36, borderRadius: 8 }} />
             <span style={{ fontSize: 20, fontWeight: 800, letterSpacing: "-0.02em" }}>Gaffers</span>
           </div>
           <div style={{ textAlign: "right" }}>
