@@ -63,6 +63,20 @@ export async function POST(req: Request, { params }: { params: Promise<{ booking
     select: { id: true, rating: true, comment: true },
   })
 
+  // Keep the vendor's average rating (shown on their page and cards) up to date
+  try {
+    const agg = await prisma.review.aggregate({
+      where: { vendorId: booking.vendorId },
+      _avg: { rating: true },
+    })
+    await prisma.vendorProfile.update({
+      where: { id: booking.vendorId },
+      data: { rating: Number((agg._avg.rating ?? 0).toFixed(2)) },
+    })
+  } catch (e) {
+    console.error("[REVIEW_RATING]", e)
+  }
+
   // Tell the vendor (bell) and the Gaffers team (email) about new reviews only
   if (!existing) {
     const planner = booking.event?.organizer?.name ?? "A planner"
