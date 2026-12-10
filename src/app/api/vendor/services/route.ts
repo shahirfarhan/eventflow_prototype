@@ -28,10 +28,19 @@ const serviceSchema = z
     includedItems: stringList(50),
     minGuests: optionalCount.optional(),
     maxGuests: optionalCount.optional(),
+    // Order limits (units / hours / days; per-guest services use min/maxGuests)
+    minOrder: optionalCount.optional(),
+    maxOrder: optionalCount.optional(),
+    // Must be booked at least this many days ahead (0 / empty = no minimum)
+    leadTimeDays: optionalCount.optional(),
   })
   .refine(
     (d) => d.minGuests == null || d.maxGuests == null || d.minGuests <= d.maxGuests,
     { message: "Minimum guests can't be more than maximum guests", path: ["minGuests"] }
+  )
+  .refine(
+    (d) => d.minOrder == null || d.maxOrder == null || d.minOrder <= d.maxOrder,
+    { message: "Minimum order can't be more than maximum order", path: ["minOrder"] }
   );
 
 export async function GET(req: Request) {
@@ -95,6 +104,9 @@ export async function POST(req: Request) {
         includedItems: data.includedItems,
         minGuests: data.minGuests ?? null,
         maxGuests: data.maxGuests ?? null,
+        minOrder: data.minOrder ?? null,
+        maxOrder: data.maxOrder ?? null,
+        leadTimeDays: data.leadTimeDays || null,
       },
     });
 

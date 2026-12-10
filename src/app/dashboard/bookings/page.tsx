@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import BookingsList from "./bookings-list";
 import { DashboardHeader } from "@/components/dashboard/ui";
 import { DashboardNav } from "@/components/dashboard/dashboard-nav";
+import { getLocale } from "@/lib/i18n-server";
 
 export default async function BookingsPage() {
   const session = await auth();
@@ -15,6 +16,7 @@ export default async function BookingsPage() {
   const role = session.user.role;
   const isVendor = role === "VENDOR";
   const isAdmin = role === "ADMIN";
+  const locale = await getLocale();
 
   let where: any = {};
 
@@ -72,6 +74,8 @@ export default async function BookingsPage() {
           paymentQrUrl: true, // shown in the "Pay now" pop-up
         },
       },
+      // The planner's review of the vendor (for the "Leave a review" prompt)
+      review: { select: { rating: true, comment: true } },
     },
     orderBy: {
       createdAt: "desc",
@@ -82,7 +86,13 @@ export default async function BookingsPage() {
     new Map(bookings.map((booking) => [booking.eventId, booking.event])).values(),
   );
 
-  const pendingCount = bookings.filter((b) => b.status === "PENDING").length;
+  // Same rule as the dashboard overview and the "Requests" tab:
+  // still pending AND not already in the past (old unanswered requests don't count)
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+  const pendingCount = bookings.filter(
+    (b) => b.status === "PENDING" && new Date(b.date) >= startOfToday,
+  ).length;
 
   return (
     <div className="min-h-screen bg-background">
@@ -105,7 +115,7 @@ export default async function BookingsPage() {
           pendingCount={isVendor ? pendingCount : 0}
         />
 
-        <BookingsList bookings={bookings as any} userRole={role} events={events} />
+        <BookingsList bookings={bookings as any} userRole={role} events={events} locale={locale} />
       </main>
     </div>
   );

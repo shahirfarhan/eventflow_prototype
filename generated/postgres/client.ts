@@ -132,3 +132,13 @@ export type Notification = Prisma.NotificationModel
  * 
  */
 export type ChatQuotation = Prisma.ChatQuotationModel
+/**
+ * Model BudgetCategory
+ * 
+ */
+export type BudgetCategory = Prisma.BudgetCategoryModel
+/**
+ * Model BudgetExpense
+ * 
+ */
+export type BudgetExpense = Prisma.BudgetExpenseModel

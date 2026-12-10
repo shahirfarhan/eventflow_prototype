@@ -32,6 +32,7 @@ export type BookingAvgAggregateOutputType = {
   maxAge: number | null
   budgetMin: number | null
   budgetMax: number | null
+  quantity: number | null
 }
 
 export type BookingSumAggregateOutputType = {
@@ -41,6 +42,7 @@ export type BookingSumAggregateOutputType = {
   maxAge: number | null
   budgetMin: number | null
   budgetMax: number | null
+  quantity: number | null
 }
 
 export type BookingMinAggregateOutputType = {
@@ -70,6 +72,7 @@ export type BookingMinAggregateOutputType = {
   notes: string | null
   createdAt: Date | null
   updatedAt: Date | null
+  quantity: number | null
   paymentReceiptUrl: string | null
   paymentSubmittedAt: Date | null
   paymentVerifiedAt: Date | null
@@ -104,6 +107,7 @@ export type BookingMaxAggregateOutputType = {
   notes: string | null
   createdAt: Date | null
   updatedAt: Date | null
+  quantity: number | null
   paymentReceiptUrl: string | null
   paymentSubmittedAt: Date | null
   paymentVerifiedAt: Date | null
@@ -138,6 +142,7 @@ export type BookingCountAggregateOutputType = {
   notes: number
   createdAt: number
   updatedAt: number
+  quantity: number
   paymentReceiptUrl: number
   paymentSubmittedAt: number
   paymentVerifiedAt: number
@@ -154,6 +159,7 @@ export type BookingAvgAggregateInputType = {
   maxAge?: true
   budgetMin?: true
   budgetMax?: true
+  quantity?: true
 }
 
 export type BookingSumAggregateInputType = {
@@ -163,6 +169,7 @@ export type BookingSumAggregateInputType = {
   maxAge?: true
   budgetMin?: true
   budgetMax?: true
+  quantity?: true
 }
 
 export type BookingMinAggregateInputType = {
@@ -192,6 +199,7 @@ export type BookingMinAggregateInputType = {
   notes?: true
   createdAt?: true
   updatedAt?: true
+  quantity?: true
   paymentReceiptUrl?: true
   paymentSubmittedAt?: true
   paymentVerifiedAt?: true
@@ -226,6 +234,7 @@ export type BookingMaxAggregateInputType = {
   notes?: true
   createdAt?: true
   updatedAt?: true
+  quantity?: true
   paymentReceiptUrl?: true
   paymentSubmittedAt?: true
   paymentVerifiedAt?: true
@@ -260,6 +269,7 @@ export type BookingCountAggregateInputType = {
   notes?: true
   createdAt?: true
   updatedAt?: true
+  quantity?: true
   paymentReceiptUrl?: true
   paymentSubmittedAt?: true
   paymentVerifiedAt?: true
@@ -381,6 +391,7 @@ export type BookingGroupByOutputType = {
   notes: string | null
   createdAt: Date
   updatedAt: Date
+  quantity: number | null
   paymentReceiptUrl: string | null
   paymentSubmittedAt: Date | null
   paymentVerifiedAt: Date | null
@@ -438,6 +449,7 @@ export type BookingWhereInput = {
   notes?: Prisma.StringNullableFilter<"Booking"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Booking"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Booking"> | Date | string
+  quantity?: Prisma.IntNullableFilter<"Booking"> | number | null
   paymentReceiptUrl?: Prisma.StringNullableFilter<"Booking"> | string | null
   paymentSubmittedAt?: Prisma.DateTimeNullableFilter<"Booking"> | Date | string | null
   paymentVerifiedAt?: Prisma.DateTimeNullableFilter<"Booking"> | Date | string | null
@@ -483,6 +495,7 @@ export type BookingOrderByWithRelationInput = {
   notes?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  quantity?: Prisma.SortOrderInput | Prisma.SortOrder
   paymentReceiptUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   paymentSubmittedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   paymentVerifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -531,6 +544,7 @@ export type BookingWhereUniqueInput = Prisma.AtLeast<{
   notes?: Prisma.StringNullableFilter<"Booking"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Booking"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Booking"> | Date | string
+  quantity?: Prisma.IntNullableFilter<"Booking"> | number | null
   paymentReceiptUrl?: Prisma.StringNullableFilter<"Booking"> | string | null
   paymentSubmittedAt?: Prisma.DateTimeNullableFilter<"Booking"> | Date | string | null
   paymentVerifiedAt?: Prisma.DateTimeNullableFilter<"Booking"> | Date | string | null
@@ -576,6 +590,7 @@ export type BookingOrderByWithAggregationInput = {
   notes?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  quantity?: Prisma.SortOrderInput | Prisma.SortOrder
   paymentReceiptUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   paymentSubmittedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   paymentVerifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -618,6 +633,7 @@ export type BookingScalarWhereWithAggregatesInput = {
   notes?: Prisma.StringNullableWithAggregatesFilter<"Booking"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Booking"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Booking"> | Date | string
+  quantity?: Prisma.IntNullableWithAggregatesFilter<"Booking"> | number | null
   paymentReceiptUrl?: Prisma.StringNullableWithAggregatesFilter<"Booking"> | string | null
   paymentSubmittedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Booking"> | Date | string | null
   paymentVerifiedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Booking"> | Date | string | null
@@ -647,6 +663,7 @@ export type BookingCreateInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  quantity?: number | null
   paymentReceiptUrl?: string | null
   paymentSubmittedAt?: Date | string | null
   paymentVerifiedAt?: Date | string | null
@@ -692,6 +709,7 @@ export type BookingUncheckedCreateInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  quantity?: number | null
   paymentReceiptUrl?: string | null
   paymentSubmittedAt?: Date | string | null
   paymentVerifiedAt?: Date | string | null
@@ -727,6 +745,7 @@ export type BookingUpdateInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  quantity?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   paymentReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -772,6 +791,7 @@ export type BookingUncheckedUpdateInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  quantity?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   paymentReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -812,6 +832,7 @@ export type BookingCreateManyInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  quantity?: number | null
   paymentReceiptUrl?: string | null
   paymentSubmittedAt?: Date | string | null
   paymentVerifiedAt?: Date | string | null
@@ -841,6 +862,7 @@ export type BookingUpdateManyMutationInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  quantity?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   paymentReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -875,6 +897,7 @@ export type BookingUncheckedUpdateManyInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  quantity?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   paymentReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -919,6 +942,7 @@ export type BookingCountOrderByAggregateInput = {
   notes?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  quantity?: Prisma.SortOrder
   paymentReceiptUrl?: Prisma.SortOrder
   paymentSubmittedAt?: Prisma.SortOrder
   paymentVerifiedAt?: Prisma.SortOrder
@@ -933,6 +957,7 @@ export type BookingAvgOrderByAggregateInput = {
   maxAge?: Prisma.SortOrder
   budgetMin?: Prisma.SortOrder
   budgetMax?: Prisma.SortOrder
+  quantity?: Prisma.SortOrder
 }
 
 export type BookingMaxOrderByAggregateInput = {
@@ -962,6 +987,7 @@ export type BookingMaxOrderByAggregateInput = {
   notes?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  quantity?: Prisma.SortOrder
   paymentReceiptUrl?: Prisma.SortOrder
   paymentSubmittedAt?: Prisma.SortOrder
   paymentVerifiedAt?: Prisma.SortOrder
@@ -996,6 +1022,7 @@ export type BookingMinOrderByAggregateInput = {
   notes?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  quantity?: Prisma.SortOrder
   paymentReceiptUrl?: Prisma.SortOrder
   paymentSubmittedAt?: Prisma.SortOrder
   paymentVerifiedAt?: Prisma.SortOrder
@@ -1010,6 +1037,7 @@ export type BookingSumOrderByAggregateInput = {
   maxAge?: Prisma.SortOrder
   budgetMin?: Prisma.SortOrder
   budgetMax?: Prisma.SortOrder
+  quantity?: Prisma.SortOrder
 }
 
 export type BookingScalarRelationFilter = {
@@ -1344,6 +1372,7 @@ export type BookingCreateWithoutOrganizerInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  quantity?: number | null
   paymentReceiptUrl?: string | null
   paymentSubmittedAt?: Date | string | null
   paymentVerifiedAt?: Date | string | null
@@ -1387,6 +1416,7 @@ export type BookingUncheckedCreateWithoutOrganizerInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  quantity?: number | null
   paymentReceiptUrl?: string | null
   paymentSubmittedAt?: Date | string | null
   paymentVerifiedAt?: Date | string | null
@@ -1456,6 +1486,7 @@ export type BookingScalarWhereInput = {
   notes?: Prisma.StringNullableFilter<"Booking"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Booking"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Booking"> | Date | string
+  quantity?: Prisma.IntNullableFilter<"Booking"> | number | null
   paymentReceiptUrl?: Prisma.StringNullableFilter<"Booking"> | string | null
   paymentSubmittedAt?: Prisma.DateTimeNullableFilter<"Booking"> | Date | string | null
   paymentVerifiedAt?: Prisma.DateTimeNullableFilter<"Booking"> | Date | string | null
@@ -1485,6 +1516,7 @@ export type BookingCreateWithoutVendorInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  quantity?: number | null
   paymentReceiptUrl?: string | null
   paymentSubmittedAt?: Date | string | null
   paymentVerifiedAt?: Date | string | null
@@ -1528,6 +1560,7 @@ export type BookingUncheckedCreateWithoutVendorInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  quantity?: number | null
   paymentReceiptUrl?: string | null
   paymentSubmittedAt?: Date | string | null
   paymentVerifiedAt?: Date | string | null
@@ -1589,6 +1622,7 @@ export type BookingCreateWithoutServiceInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  quantity?: number | null
   paymentReceiptUrl?: string | null
   paymentSubmittedAt?: Date | string | null
   paymentVerifiedAt?: Date | string | null
@@ -1632,6 +1666,7 @@ export type BookingUncheckedCreateWithoutServiceInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  quantity?: number | null
   paymentReceiptUrl?: string | null
   paymentSubmittedAt?: Date | string | null
   paymentVerifiedAt?: Date | string | null
@@ -1693,6 +1728,7 @@ export type BookingCreateWithoutPackageInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  quantity?: number | null
   paymentReceiptUrl?: string | null
   paymentSubmittedAt?: Date | string | null
   paymentVerifiedAt?: Date | string | null
@@ -1736,6 +1772,7 @@ export type BookingUncheckedCreateWithoutPackageInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  quantity?: number | null
   paymentReceiptUrl?: string | null
   paymentSubmittedAt?: Date | string | null
   paymentVerifiedAt?: Date | string | null
@@ -1797,6 +1834,7 @@ export type BookingCreateWithoutEventInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  quantity?: number | null
   paymentReceiptUrl?: string | null
   paymentSubmittedAt?: Date | string | null
   paymentVerifiedAt?: Date | string | null
@@ -1840,6 +1878,7 @@ export type BookingUncheckedCreateWithoutEventInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  quantity?: number | null
   paymentReceiptUrl?: string | null
   paymentSubmittedAt?: Date | string | null
   paymentVerifiedAt?: Date | string | null
@@ -1901,6 +1940,7 @@ export type BookingCreateWithoutQuotesInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  quantity?: number | null
   paymentReceiptUrl?: string | null
   paymentSubmittedAt?: Date | string | null
   paymentVerifiedAt?: Date | string | null
@@ -1945,6 +1985,7 @@ export type BookingUncheckedCreateWithoutQuotesInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  quantity?: number | null
   paymentReceiptUrl?: string | null
   paymentSubmittedAt?: Date | string | null
   paymentVerifiedAt?: Date | string | null
@@ -1995,6 +2036,7 @@ export type BookingUpdateWithoutQuotesInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  quantity?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   paymentReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2039,6 +2081,7 @@ export type BookingUncheckedUpdateWithoutQuotesInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  quantity?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   paymentReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2073,6 +2116,7 @@ export type BookingCreateWithoutPaymentsInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  quantity?: number | null
   paymentReceiptUrl?: string | null
   paymentSubmittedAt?: Date | string | null
   paymentVerifiedAt?: Date | string | null
@@ -2117,6 +2161,7 @@ export type BookingUncheckedCreateWithoutPaymentsInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  quantity?: number | null
   paymentReceiptUrl?: string | null
   paymentSubmittedAt?: Date | string | null
   paymentVerifiedAt?: Date | string | null
@@ -2167,6 +2212,7 @@ export type BookingUpdateWithoutPaymentsInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  quantity?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   paymentReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2211,6 +2257,7 @@ export type BookingUncheckedUpdateWithoutPaymentsInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  quantity?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   paymentReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2245,6 +2292,7 @@ export type BookingCreateWithoutReviewInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  quantity?: number | null
   paymentReceiptUrl?: string | null
   paymentSubmittedAt?: Date | string | null
   paymentVerifiedAt?: Date | string | null
@@ -2289,6 +2337,7 @@ export type BookingUncheckedCreateWithoutReviewInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  quantity?: number | null
   paymentReceiptUrl?: string | null
   paymentSubmittedAt?: Date | string | null
   paymentVerifiedAt?: Date | string | null
@@ -2339,6 +2388,7 @@ export type BookingUpdateWithoutReviewInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  quantity?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   paymentReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2383,6 +2433,7 @@ export type BookingUncheckedUpdateWithoutReviewInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  quantity?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   paymentReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2417,6 +2468,7 @@ export type BookingCreateWithoutMessagesInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  quantity?: number | null
   paymentReceiptUrl?: string | null
   paymentSubmittedAt?: Date | string | null
   paymentVerifiedAt?: Date | string | null
@@ -2461,6 +2513,7 @@ export type BookingUncheckedCreateWithoutMessagesInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  quantity?: number | null
   paymentReceiptUrl?: string | null
   paymentSubmittedAt?: Date | string | null
   paymentVerifiedAt?: Date | string | null
@@ -2511,6 +2564,7 @@ export type BookingUpdateWithoutMessagesInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  quantity?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   paymentReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2555,6 +2609,7 @@ export type BookingUncheckedUpdateWithoutMessagesInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  quantity?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   paymentReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2589,6 +2644,7 @@ export type BookingCreateWithoutNotificationsInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  quantity?: number | null
   paymentReceiptUrl?: string | null
   paymentSubmittedAt?: Date | string | null
   paymentVerifiedAt?: Date | string | null
@@ -2633,6 +2689,7 @@ export type BookingUncheckedCreateWithoutNotificationsInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  quantity?: number | null
   paymentReceiptUrl?: string | null
   paymentSubmittedAt?: Date | string | null
   paymentVerifiedAt?: Date | string | null
@@ -2683,6 +2740,7 @@ export type BookingUpdateWithoutNotificationsInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  quantity?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   paymentReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2727,6 +2785,7 @@ export type BookingUncheckedUpdateWithoutNotificationsInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  quantity?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   paymentReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2761,6 +2820,7 @@ export type BookingCreateWithoutChatQuotationsInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  quantity?: number | null
   paymentReceiptUrl?: string | null
   paymentSubmittedAt?: Date | string | null
   paymentVerifiedAt?: Date | string | null
@@ -2805,6 +2865,7 @@ export type BookingUncheckedCreateWithoutChatQuotationsInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  quantity?: number | null
   paymentReceiptUrl?: string | null
   paymentSubmittedAt?: Date | string | null
   paymentVerifiedAt?: Date | string | null
@@ -2855,6 +2916,7 @@ export type BookingUpdateWithoutChatQuotationsInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  quantity?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   paymentReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2899,6 +2961,7 @@ export type BookingUncheckedUpdateWithoutChatQuotationsInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  quantity?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   paymentReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2937,6 +3000,7 @@ export type BookingCreateManyOrganizerInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  quantity?: number | null
   paymentReceiptUrl?: string | null
   paymentSubmittedAt?: Date | string | null
   paymentVerifiedAt?: Date | string | null
@@ -2966,6 +3030,7 @@ export type BookingUpdateWithoutOrganizerInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  quantity?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   paymentReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3009,6 +3074,7 @@ export type BookingUncheckedUpdateWithoutOrganizerInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  quantity?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   paymentReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3048,6 +3114,7 @@ export type BookingUncheckedUpdateManyWithoutOrganizerInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  quantity?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   paymentReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3081,6 +3148,7 @@ export type BookingCreateManyVendorInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  quantity?: number | null
   paymentReceiptUrl?: string | null
   paymentSubmittedAt?: Date | string | null
   paymentVerifiedAt?: Date | string | null
@@ -3110,6 +3178,7 @@ export type BookingUpdateWithoutVendorInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  quantity?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   paymentReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3153,6 +3222,7 @@ export type BookingUncheckedUpdateWithoutVendorInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  quantity?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   paymentReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3192,6 +3262,7 @@ export type BookingUncheckedUpdateManyWithoutVendorInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  quantity?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   paymentReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3225,6 +3296,7 @@ export type BookingCreateManyServiceInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  quantity?: number | null
   paymentReceiptUrl?: string | null
   paymentSubmittedAt?: Date | string | null
   paymentVerifiedAt?: Date | string | null
@@ -3254,6 +3326,7 @@ export type BookingUpdateWithoutServiceInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  quantity?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   paymentReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3297,6 +3370,7 @@ export type BookingUncheckedUpdateWithoutServiceInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  quantity?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   paymentReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3336,6 +3410,7 @@ export type BookingUncheckedUpdateManyWithoutServiceInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  quantity?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   paymentReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3369,6 +3444,7 @@ export type BookingCreateManyPackageInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  quantity?: number | null
   paymentReceiptUrl?: string | null
   paymentSubmittedAt?: Date | string | null
   paymentVerifiedAt?: Date | string | null
@@ -3398,6 +3474,7 @@ export type BookingUpdateWithoutPackageInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  quantity?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   paymentReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3441,6 +3518,7 @@ export type BookingUncheckedUpdateWithoutPackageInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  quantity?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   paymentReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3480,6 +3558,7 @@ export type BookingUncheckedUpdateManyWithoutPackageInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  quantity?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   paymentReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3513,6 +3592,7 @@ export type BookingCreateManyEventInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  quantity?: number | null
   paymentReceiptUrl?: string | null
   paymentSubmittedAt?: Date | string | null
   paymentVerifiedAt?: Date | string | null
@@ -3542,6 +3622,7 @@ export type BookingUpdateWithoutEventInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  quantity?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   paymentReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3585,6 +3666,7 @@ export type BookingUncheckedUpdateWithoutEventInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  quantity?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   paymentReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3624,6 +3706,7 @@ export type BookingUncheckedUpdateManyWithoutEventInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  quantity?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   paymentReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   paymentSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   paymentVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3725,6 +3808,7 @@ export type BookingSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   notes?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  quantity?: boolean
   paymentReceiptUrl?: boolean
   paymentSubmittedAt?: boolean
   paymentVerifiedAt?: boolean
@@ -3771,6 +3855,7 @@ export type BookingSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   notes?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  quantity?: boolean
   paymentReceiptUrl?: boolean
   paymentSubmittedAt?: boolean
   paymentVerifiedAt?: boolean
@@ -3810,6 +3895,7 @@ export type BookingSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   notes?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  quantity?: boolean
   paymentReceiptUrl?: boolean
   paymentSubmittedAt?: boolean
   paymentVerifiedAt?: boolean
@@ -3849,6 +3935,7 @@ export type BookingSelectScalar = {
   notes?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  quantity?: boolean
   paymentReceiptUrl?: boolean
   paymentSubmittedAt?: boolean
   paymentVerifiedAt?: boolean
@@ -3856,7 +3943,7 @@ export type BookingSelectScalar = {
   organizerCompletedAt?: boolean
 }
 
-export type BookingOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "eventId" | "vendorId" | "organizerId" | "packageId" | "serviceId" | "status" | "date" | "price" | "location" | "guests" | "startTime" | "endTime" | "minAge" | "maxAge" | "venueType" | "venueAccess" | "budgetMin" | "budgetMax" | "specialRequests" | "vendorProvidedAt" | "organizerConfirmedAt" | "organizerDisputedAt" | "notes" | "createdAt" | "updatedAt" | "paymentReceiptUrl" | "paymentSubmittedAt" | "paymentVerifiedAt" | "vendorCompletedAt" | "organizerCompletedAt", ExtArgs["result"]["booking"]>
+export type BookingOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "eventId" | "vendorId" | "organizerId" | "packageId" | "serviceId" | "status" | "date" | "price" | "location" | "guests" | "startTime" | "endTime" | "minAge" | "maxAge" | "venueType" | "venueAccess" | "budgetMin" | "budgetMax" | "specialRequests" | "vendorProvidedAt" | "organizerConfirmedAt" | "organizerDisputedAt" | "notes" | "createdAt" | "updatedAt" | "quantity" | "paymentReceiptUrl" | "paymentSubmittedAt" | "paymentVerifiedAt" | "vendorCompletedAt" | "organizerCompletedAt", ExtArgs["result"]["booking"]>
 export type BookingInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   event?: boolean | Prisma.EventDefaultArgs<ExtArgs>
   vendor?: boolean | Prisma.VendorProfileDefaultArgs<ExtArgs>
@@ -3928,6 +4015,7 @@ export type $BookingPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     notes: string | null
     createdAt: Date
     updatedAt: Date
+    quantity: number | null
     paymentReceiptUrl: string | null
     paymentSubmittedAt: Date | null
     paymentVerifiedAt: Date | null
@@ -4393,6 +4481,7 @@ export interface BookingFieldRefs {
   readonly notes: Prisma.FieldRef<"Booking", 'String'>
   readonly createdAt: Prisma.FieldRef<"Booking", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Booking", 'DateTime'>
+  readonly quantity: Prisma.FieldRef<"Booking", 'Int'>
   readonly paymentReceiptUrl: Prisma.FieldRef<"Booking", 'String'>
   readonly paymentSubmittedAt: Prisma.FieldRef<"Booking", 'DateTime'>
   readonly paymentVerifiedAt: Prisma.FieldRef<"Booking", 'DateTime'>

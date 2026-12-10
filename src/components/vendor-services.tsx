@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { MessageCircle } from "lucide-react";
+import { CalendarClock, MessageCircle, Users } from "lucide-react";
 import { ServicePhotoStrip } from "@/components/service-photos";
 import { ServiceTitle, type ServiceTitleLabels } from "@/components/service-title";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { getDictionary, type Locale } from "@/lib/i18n";
+import { leadTimeLabel, orderRangeLabel, orderUnit } from "@/lib/service-limits";
 
 import BookingChatDialog, {
   ChatContextService,
@@ -40,6 +41,7 @@ type VendorServicesProps = {
 
 export default function VendorServices({ vendor, locale = "en" }: VendorServicesProps) {
   const t = getDictionary(locale).services;
+  const priceUnit = getDictionary(locale).vendorProfile.unit;
   const [chatOpen, setChatOpen] = useState(false);
   const [selectedService, setSelectedService] =
     useState<ChatContextService | null>(null);
@@ -74,6 +76,11 @@ export default function VendorServices({ vendor, locale = "en" }: VendorServices
         {vendor.services.map((service) => {
           const bookHref = `/vendors/${vendor.id}/book?serviceId=${service.id}`;
 
+          // Order limits as small chips, e.g. "50–300 guests" · "Book 2 weeks ahead"
+          const orderChip = orderRangeLabel(service, locale);
+          const leadChip = leadTimeLabel(service.leadTimeDays, locale);
+          const OrderIcon = orderUnit(service.pricingModel) === "guests" ? Users : null;
+
           return (
             <Card key={service.id} className="min-w-0 overflow-hidden">
               <CardHeader className="pb-3">
@@ -93,7 +100,28 @@ export default function VendorServices({ vendor, locale = "en" }: VendorServices
                         <span className="font-semibold text-primary">
                           RM {Number(service.basePrice ?? 0).toLocaleString("en-MY")}
                         </span>
+                        {/* "/pax", "/hour", "/day" so the price is clear */}
+                        {priceUnit[service.pricingModel] && (
+                          <span className="text-muted-foreground"> {priceUnit[service.pricingModel]}</span>
+                        )}
                       </span>
+
+                      {(orderChip || leadChip) && (
+                        <span className="mt-2 flex flex-wrap gap-1.5">
+                          {orderChip && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-foreground">
+                              {OrderIcon ? <OrderIcon className="h-3.5 w-3.5 text-muted-foreground" /> : null}
+                              {orderChip}
+                            </span>
+                          )}
+                          {leadChip && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-foreground">
+                              <CalendarClock className="h-3.5 w-3.5 text-muted-foreground" />
+                              {leadChip}
+                            </span>
+                          )}
+                        </span>
+                      )}
                     </ServiceTitle>
                   </div>
 

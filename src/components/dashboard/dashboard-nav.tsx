@@ -13,6 +13,7 @@ import {
   Search,
   Ticket,
   UserRound,
+  Wallet,
 } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -132,6 +133,9 @@ export function DashboardNav({
           ? [{ label: t.myEvents, icon: CalendarDays, href: "/dashboard?tab=events", tab: "events" }]
           : []),
         { label: t.bookings, icon: Ticket, href: "/dashboard?tab=bookings", tab: "bookings", badge: pendingCount },
+        ...(isOrganizer
+          ? [{ label: t.budget, icon: Wallet, href: "/dashboard?tab=budget", tab: "budget" }]
+          : []),
         { label: t.findVendors, icon: Search, href: "/vendors" },
         { label: t.savedVendors, icon: Bookmark, href: "/dashboard?tab=saved", tab: "saved" },
       ]

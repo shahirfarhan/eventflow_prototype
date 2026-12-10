@@ -29,6 +29,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import BookingDatePicker from "./booking-date-picker";
+import {
+  checkBookingLimits,
+  earliestDateKey,
+  leadTimeText,
+  orderRange,
+  orderRangeLabel,
+  orderUnit,
+} from "@/lib/service-limits";
 import MalaysiaPlaceAutocomplete from "@/components/address-autocomplete";
 
 interface BookingFormProps {
@@ -160,6 +168,16 @@ export default function BookingForm({ vendor, selectedService, userEvents }: Boo
   const [startTime, setStartTime] = useState<string>("10:00");
   const [endTime, setEndTime] = useState<string>("");
   const [guests, setGuests] = useState<number | string>("");
+
+  /* ---------- The service's order limits ---------- */
+  const unit = orderUnit(selectedService?.pricingModel); // guests / hours / days / units / null
+  const range = orderRange(selectedService ?? {});
+  const rangeText = orderRangeLabel(selectedService ?? {});
+  const leadDays: number = Number(selectedService?.leadTimeDays) || 0;
+  // Fixed-price services with limits (e.g. 2–10 air coolers) and per-day services ask "how many?"
+  const askQuantity = unit === "days" || (unit === "units" && (range.min != null || range.max != null));
+  const [quantity, setQuantity] = useState<number | string>(() => (askQuantity ? range.min ?? 1 : ""));
+  const qty = askQuantity && quantity !== "" && Number(quantity) > 0 ? Number(quantity) : null;
   const [notes, setNotes] = useState("");
   const [reviewDate, setReviewDate] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -179,6 +197,14 @@ export default function BookingForm({ vendor, selectedService, userEvents }: Boo
   } else if (model === "PER_HOUR") {
     totalAmount = hours ? Math.round(basePrice * hours) : null;
     priceNote = hours ? `${rm(basePrice)} × ${hours % 1 ? hours.toFixed(1) : hours} hours` : "Add an end time";
+  } else if (askQuantity) {
+    // Units or days: price × how many
+    totalAmount = qty ? basePrice * qty : null;
+    priceNote = qty
+      ? `${rm(basePrice)} × ${qty} ${unit === "days" ? (qty === 1 ? "day" : "days") : qty === 1 ? "unit" : "units"}`
+      : unit === "days"
+        ? "Add the number of days"
+        : "Add how many you need";
   } else {
     totalAmount = basePrice;
     priceNote = model === "CUSTOM" ? "Starting price, vendor will confirm" : model === "PER_DAY" ? "Per day" : "Fixed price";
@@ -227,6 +253,17 @@ export default function BookingForm({ vendor, selectedService, userEvents }: Boo
       else if (!TIME_RE.test(startTime)) e.startTime = "Invalid time format";
       if (endTime && !TIME_RE.test(endTime)) e.endTime = "Invalid time format";
       if (startTime && endTime && endTime <= startTime) e.endTime = "End time must be after start time";
+
+      // Vendor needs notice
+      const d = readDate();
+      if (d && leadDays > 0 && d < earliestDateKey(leadDays)) {
+        e.date = `This vendor needs to be booked at least ${leadTimeText(leadDays)} ahead. Please choose a later date.`;
+      }
+      // Hourly services: booked hours must be within the vendor's min/max
+      if (unit === "hours" && !e.endTime) {
+        const err = checkBookingLimits({ ...selectedService, leadTimeDays: null }, { startTime, endTime: endTime || null });
+        if (err) e.endTime = err;
+      }
     }
 
     if (s === 2) {
@@ -241,6 +278,14 @@ export default function BookingForm({ vendor, selectedService, userEvents }: Boo
       if (aMax !== null && (isNaN(aMax) || !Number.isInteger(aMax) || aMax < 0 || aMax > 100)) e.maxAge = "Max age must be 0–100";
       if (aMin !== null && aMax !== null && aMax < aMin + 2) e.maxAge = "Max age must be at least 2 years greater than min age";
       if (model === "PER_PAX" && (guests === "" || Number(guests) < 1)) e.guests = "Add your guest count to work out the price";
+      // Guests / units / days must be within the vendor's min/max
+      if (!e.guests && (unit === "guests" || askQuantity)) {
+        const err = checkBookingLimits(
+          { ...selectedService, leadTimeDays: null },
+          { guests: guests === "" ? null : Number(guests), quantity: qty },
+        );
+        if (err) e[unit === "guests" ? "guests" : "quantity"] = err;
+      }
     }
 
     setErrors(e);
@@ -308,6 +353,7 @@ export default function BookingForm({ vendor, selectedService, userEvents }: Boo
       minAge: isNaN(aMin as number) ? null : aMin,
       maxAge: isNaN(aMax as number) ? null : aMax,
       notes,
+      quantity: qty,
       price: totalAmount ?? selectedService?.basePrice,
     };
 
@@ -317,13 +363,17 @@ export default function BookingForm({ vendor, selectedService, userEvents }: Boo
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
-      if (!response.ok) throw new Error("Failed to submit booking");
+      if (!response.ok) {
+        // Show the server's reason (e.g. "This vendor takes 50–300 guests.")
+        const json = await response.json().catch(() => null);
+        throw new Error(json?.error || "Something went wrong. Please try again.");
+      }
 
       toast.success("Booking request sent!");
       setIsSuccess(true);
       router.refresh();
-    } catch {
-      toast.error("Something went wrong. Please try again.");
+    } catch (err: any) {
+      toast.error(err?.message || "Something went wrong. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -512,7 +562,12 @@ export default function BookingForm({ vendor, selectedService, userEvents }: Boo
             <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 16 }}>
               <SectionLabel>Date &amp; time</SectionLabel>
               {/* Remounts when the event changes, so the event's date is picked up */}
-              <BookingDatePicker key={selectedEventId || "none"} vendorId={vendor.id} defaultDate={selectedEvent?.date} />
+              <BookingDatePicker
+                key={selectedEventId || "none"}
+                vendorId={vendor.id}
+                defaultDate={selectedEvent?.date}
+                leadTimeDays={leadDays}
+              />
               <FieldError msg={errors.date} />
 
               <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 12 }}>
@@ -645,7 +700,57 @@ export default function BookingForm({ vendor, selectedService, userEvents }: Boo
                   </button>
                 </div>
               </div>
+              {unit === "guests" && rangeText && !errors.guests && (
+                <p className="text-xs text-muted-foreground">This vendor takes {rangeText}.</p>
+              )}
               <FieldError msg={errors.guests} />
+
+              {/* How many units / days (only for services that need it) */}
+              {askQuantity && (
+                <>
+                  <div className="h-px w-full bg-border/70" />
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="min-w-0">
+                      <p className="font-medium">{unit === "days" ? "Number of days" : "How many?"}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {rm(basePrice)} {unit === "days" ? "per day" : "each"}
+                        {rangeText ? ` · ${rangeText}` : ""}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        aria-label="Fewer"
+                        onClick={() => setQuantity((q) => Math.max(1, (Number(q) || 0) - 1))}
+                        className="flex h-10 w-10 items-center justify-center rounded-full border border-border hover:bg-accent"
+                      >
+                        <Minus className="h-4 w-4" />
+                      </button>
+                      <Input
+                        type="number"
+                        inputMode="numeric"
+                        min={1}
+                        step={1}
+                        value={quantity}
+                        onChange={(e) =>
+                          setQuantity(e.target.value === "" ? "" : e.target.valueAsNumber ?? e.target.value)
+                        }
+                        className="h-10 text-center font-semibold"
+                        style={{ width: 72 }}
+                      />
+                      <button
+                        type="button"
+                        aria-label="More"
+                        onClick={() => setQuantity((q) => (Number(q) || 0) + 1)}
+                        className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground hover:opacity-90"
+                      >
+                        <Plus className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                  <FieldError msg={errors.quantity} />
+                </>
+              )}
 
               <div className="h-px w-full bg-border/70" />
 
@@ -770,6 +875,16 @@ export default function BookingForm({ vendor, selectedService, userEvents }: Boo
                   label: "Guests",
                   value: guests !== "" ? `${Number(guests).toLocaleString()} guests` : "Not set",
                 },
+                ...(askQuantity
+                  ? [
+                      {
+                        step: 2,
+                        icon: Sparkles,
+                        label: unit === "days" ? "Days" : "Quantity",
+                        value: qty ? `${qty} ${unit === "days" ? (qty === 1 ? "day" : "days") : qty === 1 ? "unit" : "units"}` : "Not set",
+                      },
+                    ]
+                  : []),
               ].map((row) => (
                 <div key={row.label} className="flex items-start gap-3">
                   <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent text-muted-foreground">
@@ -809,7 +924,7 @@ export default function BookingForm({ vendor, selectedService, userEvents }: Boo
                   {PRICE_UNIT[model] ?? ""}
                 </span>
               </div>
-              {(model === "PER_PAX" || model === "PER_HOUR") && (
+              {(model === "PER_PAX" || model === "PER_HOUR" || askQuantity) && (
                 <div className="flex justify-between gap-4 text-sm">
                   <span className="text-muted-foreground">{priceNote}</span>
                   <span className="font-medium">{totalAmount !== null ? rm(totalAmount) : "—"}</span>

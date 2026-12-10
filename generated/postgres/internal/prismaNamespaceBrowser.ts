@@ -37,7 +37,9 @@ export const ModelName = {
   ServiceImage: 'ServiceImage',
   PackageImage: 'PackageImage',
   Notification: 'Notification',
-  ChatQuotation: 'ChatQuotation'
+  ChatQuotation: 'ChatQuotation',
+  BudgetCategory: 'BudgetCategory',
+  BudgetExpense: 'BudgetExpense'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -147,7 +149,10 @@ export const ServiceScalarFieldEnum = {
   minGuests: 'minGuests',
   maxGuests: 'maxGuests',
   createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
+  updatedAt: 'updatedAt',
+  minOrder: 'minOrder',
+  maxOrder: 'maxOrder',
+  leadTimeDays: 'leadTimeDays'
 } as const
 
 export type ServiceScalarFieldEnum = (typeof ServiceScalarFieldEnum)[keyof typeof ServiceScalarFieldEnum]
@@ -219,6 +224,7 @@ export const BookingScalarFieldEnum = {
   notes: 'notes',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
+  quantity: 'quantity',
   paymentReceiptUrl: 'paymentReceiptUrl',
   paymentSubmittedAt: 'paymentSubmittedAt',
   paymentVerifiedAt: 'paymentVerifiedAt',
@@ -369,6 +375,31 @@ export const ChatQuotationScalarFieldEnum = {
 } as const
 
 export type ChatQuotationScalarFieldEnum = (typeof ChatQuotationScalarFieldEnum)[keyof typeof ChatQuotationScalarFieldEnum]
+
+
+export const BudgetCategoryScalarFieldEnum = {
+  id: 'id',
+  eventId: 'eventId',
+  name: 'name',
+  planned: 'planned',
+  sortOrder: 'sortOrder',
+  createdAt: 'createdAt'
+} as const
+
+export type BudgetCategoryScalarFieldEnum = (typeof BudgetCategoryScalarFieldEnum)[keyof typeof BudgetCategoryScalarFieldEnum]
+
+
+export const BudgetExpenseScalarFieldEnum = {
+  id: 'id',
+  eventId: 'eventId',
+  category: 'category',
+  name: 'name',
+  amount: 'amount',
+  receiptUrl: 'receiptUrl',
+  createdAt: 'createdAt'
+} as const
+
+export type BudgetExpenseScalarFieldEnum = (typeof BudgetExpenseScalarFieldEnum)[keyof typeof BudgetExpenseScalarFieldEnum]
 
 
 export const SortOrder = {

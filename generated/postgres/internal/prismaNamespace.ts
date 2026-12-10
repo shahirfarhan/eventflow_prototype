@@ -407,7 +407,9 @@ export const ModelName = {
   ServiceImage: 'ServiceImage',
   PackageImage: 'PackageImage',
   Notification: 'Notification',
-  ChatQuotation: 'ChatQuotation'
+  ChatQuotation: 'ChatQuotation',
+  BudgetCategory: 'BudgetCategory',
+  BudgetExpense: 'BudgetExpense'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -423,7 +425,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "emailVerificationToken" | "passwordResetToken" | "vendorProfile" | "savedVendor" | "service" | "package" | "event" | "booking" | "quote" | "payment" | "review" | "message" | "availability" | "vendorBlockedDate" | "serviceImage" | "packageImage" | "notification" | "chatQuotation"
+    modelProps: "user" | "emailVerificationToken" | "passwordResetToken" | "vendorProfile" | "savedVendor" | "service" | "package" | "event" | "booking" | "quote" | "payment" | "review" | "message" | "availability" | "vendorBlockedDate" | "serviceImage" | "packageImage" | "notification" | "chatQuotation" | "budgetCategory" | "budgetExpense"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1833,6 +1835,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    BudgetCategory: {
+      payload: Prisma.$BudgetCategoryPayload<ExtArgs>
+      fields: Prisma.BudgetCategoryFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.BudgetCategoryFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BudgetCategoryPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.BudgetCategoryFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BudgetCategoryPayload>
+        }
+        findFirst: {
+          args: Prisma.BudgetCategoryFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BudgetCategoryPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.BudgetCategoryFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BudgetCategoryPayload>
+        }
+        findMany: {
+          args: Prisma.BudgetCategoryFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BudgetCategoryPayload>[]
+        }
+        create: {
+          args: Prisma.BudgetCategoryCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BudgetCategoryPayload>
+        }
+        createMany: {
+          args: Prisma.BudgetCategoryCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.BudgetCategoryCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BudgetCategoryPayload>[]
+        }
+        delete: {
+          args: Prisma.BudgetCategoryDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BudgetCategoryPayload>
+        }
+        update: {
+          args: Prisma.BudgetCategoryUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BudgetCategoryPayload>
+        }
+        deleteMany: {
+          args: Prisma.BudgetCategoryDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.BudgetCategoryUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.BudgetCategoryUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BudgetCategoryPayload>[]
+        }
+        upsert: {
+          args: Prisma.BudgetCategoryUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BudgetCategoryPayload>
+        }
+        aggregate: {
+          args: Prisma.BudgetCategoryAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateBudgetCategory>
+        }
+        groupBy: {
+          args: Prisma.BudgetCategoryGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BudgetCategoryGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.BudgetCategoryCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BudgetCategoryCountAggregateOutputType> | number
+        }
+      }
+    }
+    BudgetExpense: {
+      payload: Prisma.$BudgetExpensePayload<ExtArgs>
+      fields: Prisma.BudgetExpenseFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.BudgetExpenseFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BudgetExpensePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.BudgetExpenseFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BudgetExpensePayload>
+        }
+        findFirst: {
+          args: Prisma.BudgetExpenseFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BudgetExpensePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.BudgetExpenseFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BudgetExpensePayload>
+        }
+        findMany: {
+          args: Prisma.BudgetExpenseFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BudgetExpensePayload>[]
+        }
+        create: {
+          args: Prisma.BudgetExpenseCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BudgetExpensePayload>
+        }
+        createMany: {
+          args: Prisma.BudgetExpenseCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.BudgetExpenseCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BudgetExpensePayload>[]
+        }
+        delete: {
+          args: Prisma.BudgetExpenseDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BudgetExpensePayload>
+        }
+        update: {
+          args: Prisma.BudgetExpenseUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BudgetExpensePayload>
+        }
+        deleteMany: {
+          args: Prisma.BudgetExpenseDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.BudgetExpenseUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.BudgetExpenseUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BudgetExpensePayload>[]
+        }
+        upsert: {
+          args: Prisma.BudgetExpenseUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BudgetExpensePayload>
+        }
+        aggregate: {
+          args: Prisma.BudgetExpenseAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateBudgetExpense>
+        }
+        groupBy: {
+          args: Prisma.BudgetExpenseGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BudgetExpenseGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.BudgetExpenseCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BudgetExpenseCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -1964,7 +2114,10 @@ export const ServiceScalarFieldEnum = {
   minGuests: 'minGuests',
   maxGuests: 'maxGuests',
   createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
+  updatedAt: 'updatedAt',
+  minOrder: 'minOrder',
+  maxOrder: 'maxOrder',
+  leadTimeDays: 'leadTimeDays'
 } as const
 
 export type ServiceScalarFieldEnum = (typeof ServiceScalarFieldEnum)[keyof typeof ServiceScalarFieldEnum]
@@ -2036,6 +2189,7 @@ export const BookingScalarFieldEnum = {
   notes: 'notes',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
+  quantity: 'quantity',
   paymentReceiptUrl: 'paymentReceiptUrl',
   paymentSubmittedAt: 'paymentSubmittedAt',
   paymentVerifiedAt: 'paymentVerifiedAt',
@@ -2186,6 +2340,31 @@ export const ChatQuotationScalarFieldEnum = {
 } as const
 
 export type ChatQuotationScalarFieldEnum = (typeof ChatQuotationScalarFieldEnum)[keyof typeof ChatQuotationScalarFieldEnum]
+
+
+export const BudgetCategoryScalarFieldEnum = {
+  id: 'id',
+  eventId: 'eventId',
+  name: 'name',
+  planned: 'planned',
+  sortOrder: 'sortOrder',
+  createdAt: 'createdAt'
+} as const
+
+export type BudgetCategoryScalarFieldEnum = (typeof BudgetCategoryScalarFieldEnum)[keyof typeof BudgetCategoryScalarFieldEnum]
+
+
+export const BudgetExpenseScalarFieldEnum = {
+  id: 'id',
+  eventId: 'eventId',
+  category: 'category',
+  name: 'name',
+  amount: 'amount',
+  receiptUrl: 'receiptUrl',
+  createdAt: 'createdAt'
+} as const
+
+export type BudgetExpenseScalarFieldEnum = (typeof BudgetExpenseScalarFieldEnum)[keyof typeof BudgetExpenseScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -2393,6 +2572,8 @@ export type GlobalOmitConfig = {
   packageImage?: Prisma.PackageImageOmit
   notification?: Prisma.NotificationOmit
   chatQuotation?: Prisma.ChatQuotationOmit
+  budgetCategory?: Prisma.BudgetCategoryOmit
+  budgetExpense?: Prisma.BudgetExpenseOmit
 }
 
 /* Types for Logging */

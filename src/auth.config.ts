@@ -4,6 +4,11 @@ export const authConfig = {
   pages: {
     signIn: '/login',
   },
+  session: {
+    strategy: "jwt",
+    maxAge: 2 * 60 * 60, // 2 hours, in seconds
+    updateAge: 5 * 60,   // while they're active, push the 2 hours forward (at most every 5 min)
+  },
   callbacks: {
     authorized({ auth, request: { nextUrl } }) {
       const isLoggedIn = !!auth?.user;

@@ -348,6 +348,8 @@ export type EventWhereInput = {
   createdAt?: Prisma.DateTimeFilter<"Event"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Event"> | Date | string
   organizer?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
+  budgetCategories?: Prisma.BudgetCategoryListRelationFilter
+  budgetExpenses?: Prisma.BudgetExpenseListRelationFilter
   bookings?: Prisma.BookingListRelationFilter
 }
 
@@ -372,6 +374,8 @@ export type EventOrderByWithRelationInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   organizer?: Prisma.UserOrderByWithRelationInput
+  budgetCategories?: Prisma.BudgetCategoryOrderByRelationAggregateInput
+  budgetExpenses?: Prisma.BudgetExpenseOrderByRelationAggregateInput
   bookings?: Prisma.BookingOrderByRelationAggregateInput
 }
 
@@ -399,6 +403,8 @@ export type EventWhereUniqueInput = Prisma.AtLeast<{
   createdAt?: Prisma.DateTimeFilter<"Event"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Event"> | Date | string
   organizer?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
+  budgetCategories?: Prisma.BudgetCategoryListRelationFilter
+  budgetExpenses?: Prisma.BudgetExpenseListRelationFilter
   bookings?: Prisma.BookingListRelationFilter
 }, "id">
 
@@ -474,6 +480,8 @@ export type EventCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   organizer: Prisma.UserCreateNestedOneWithoutEventsInput
+  budgetCategories?: Prisma.BudgetCategoryCreateNestedManyWithoutEventInput
+  budgetExpenses?: Prisma.BudgetExpenseCreateNestedManyWithoutEventInput
   bookings?: Prisma.BookingCreateNestedManyWithoutEventInput
 }
 
@@ -497,6 +505,8 @@ export type EventUncheckedCreateInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  budgetCategories?: Prisma.BudgetCategoryUncheckedCreateNestedManyWithoutEventInput
+  budgetExpenses?: Prisma.BudgetExpenseUncheckedCreateNestedManyWithoutEventInput
   bookings?: Prisma.BookingUncheckedCreateNestedManyWithoutEventInput
 }
 
@@ -520,6 +530,8 @@ export type EventUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   organizer?: Prisma.UserUpdateOneRequiredWithoutEventsNestedInput
+  budgetCategories?: Prisma.BudgetCategoryUpdateManyWithoutEventNestedInput
+  budgetExpenses?: Prisma.BudgetExpenseUpdateManyWithoutEventNestedInput
   bookings?: Prisma.BookingUpdateManyWithoutEventNestedInput
 }
 
@@ -543,6 +555,8 @@ export type EventUncheckedUpdateInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  budgetCategories?: Prisma.BudgetCategoryUncheckedUpdateManyWithoutEventNestedInput
+  budgetExpenses?: Prisma.BudgetExpenseUncheckedUpdateManyWithoutEventNestedInput
   bookings?: Prisma.BookingUncheckedUpdateManyWithoutEventNestedInput
 }
 
@@ -774,6 +788,34 @@ export type EventUpdateOneRequiredWithoutBookingsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.EventUpdateToOneWithWhereWithoutBookingsInput, Prisma.EventUpdateWithoutBookingsInput>, Prisma.EventUncheckedUpdateWithoutBookingsInput>
 }
 
+export type EventCreateNestedOneWithoutBudgetCategoriesInput = {
+  create?: Prisma.XOR<Prisma.EventCreateWithoutBudgetCategoriesInput, Prisma.EventUncheckedCreateWithoutBudgetCategoriesInput>
+  connectOrCreate?: Prisma.EventCreateOrConnectWithoutBudgetCategoriesInput
+  connect?: Prisma.EventWhereUniqueInput
+}
+
+export type EventUpdateOneRequiredWithoutBudgetCategoriesNestedInput = {
+  create?: Prisma.XOR<Prisma.EventCreateWithoutBudgetCategoriesInput, Prisma.EventUncheckedCreateWithoutBudgetCategoriesInput>
+  connectOrCreate?: Prisma.EventCreateOrConnectWithoutBudgetCategoriesInput
+  upsert?: Prisma.EventUpsertWithoutBudgetCategoriesInput
+  connect?: Prisma.EventWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.EventUpdateToOneWithWhereWithoutBudgetCategoriesInput, Prisma.EventUpdateWithoutBudgetCategoriesInput>, Prisma.EventUncheckedUpdateWithoutBudgetCategoriesInput>
+}
+
+export type EventCreateNestedOneWithoutBudgetExpensesInput = {
+  create?: Prisma.XOR<Prisma.EventCreateWithoutBudgetExpensesInput, Prisma.EventUncheckedCreateWithoutBudgetExpensesInput>
+  connectOrCreate?: Prisma.EventCreateOrConnectWithoutBudgetExpensesInput
+  connect?: Prisma.EventWhereUniqueInput
+}
+
+export type EventUpdateOneRequiredWithoutBudgetExpensesNestedInput = {
+  create?: Prisma.XOR<Prisma.EventCreateWithoutBudgetExpensesInput, Prisma.EventUncheckedCreateWithoutBudgetExpensesInput>
+  connectOrCreate?: Prisma.EventCreateOrConnectWithoutBudgetExpensesInput
+  upsert?: Prisma.EventUpsertWithoutBudgetExpensesInput
+  connect?: Prisma.EventWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.EventUpdateToOneWithWhereWithoutBudgetExpensesInput, Prisma.EventUpdateWithoutBudgetExpensesInput>, Prisma.EventUncheckedUpdateWithoutBudgetExpensesInput>
+}
+
 export type EventCreateWithoutOrganizerInput = {
   id?: string
   title: string
@@ -793,6 +835,8 @@ export type EventCreateWithoutOrganizerInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  budgetCategories?: Prisma.BudgetCategoryCreateNestedManyWithoutEventInput
+  budgetExpenses?: Prisma.BudgetExpenseCreateNestedManyWithoutEventInput
   bookings?: Prisma.BookingCreateNestedManyWithoutEventInput
 }
 
@@ -815,6 +859,8 @@ export type EventUncheckedCreateWithoutOrganizerInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  budgetCategories?: Prisma.BudgetCategoryUncheckedCreateNestedManyWithoutEventInput
+  budgetExpenses?: Prisma.BudgetExpenseUncheckedCreateNestedManyWithoutEventInput
   bookings?: Prisma.BookingUncheckedCreateNestedManyWithoutEventInput
 }
 
@@ -889,6 +935,8 @@ export type EventCreateWithoutBookingsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   organizer: Prisma.UserCreateNestedOneWithoutEventsInput
+  budgetCategories?: Prisma.BudgetCategoryCreateNestedManyWithoutEventInput
+  budgetExpenses?: Prisma.BudgetExpenseCreateNestedManyWithoutEventInput
 }
 
 export type EventUncheckedCreateWithoutBookingsInput = {
@@ -911,6 +959,8 @@ export type EventUncheckedCreateWithoutBookingsInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  budgetCategories?: Prisma.BudgetCategoryUncheckedCreateNestedManyWithoutEventInput
+  budgetExpenses?: Prisma.BudgetExpenseUncheckedCreateNestedManyWithoutEventInput
 }
 
 export type EventCreateOrConnectWithoutBookingsInput = {
@@ -949,6 +999,8 @@ export type EventUpdateWithoutBookingsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   organizer?: Prisma.UserUpdateOneRequiredWithoutEventsNestedInput
+  budgetCategories?: Prisma.BudgetCategoryUpdateManyWithoutEventNestedInput
+  budgetExpenses?: Prisma.BudgetExpenseUpdateManyWithoutEventNestedInput
 }
 
 export type EventUncheckedUpdateWithoutBookingsInput = {
@@ -971,6 +1023,232 @@ export type EventUncheckedUpdateWithoutBookingsInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  budgetCategories?: Prisma.BudgetCategoryUncheckedUpdateManyWithoutEventNestedInput
+  budgetExpenses?: Prisma.BudgetExpenseUncheckedUpdateManyWithoutEventNestedInput
+}
+
+export type EventCreateWithoutBudgetCategoriesInput = {
+  id?: string
+  title: string
+  date: Date | string
+  startTime?: string | null
+  endTime?: string | null
+  location: string
+  type: string
+  budget: number
+  budgetMin?: number | null
+  budgetMax?: number | null
+  headcount?: number | null
+  minAge?: number | null
+  maxAge?: number | null
+  venueType?: string | null
+  venueAccess?: string | null
+  notes?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  organizer: Prisma.UserCreateNestedOneWithoutEventsInput
+  budgetExpenses?: Prisma.BudgetExpenseCreateNestedManyWithoutEventInput
+  bookings?: Prisma.BookingCreateNestedManyWithoutEventInput
+}
+
+export type EventUncheckedCreateWithoutBudgetCategoriesInput = {
+  id?: string
+  organizerId: string
+  title: string
+  date: Date | string
+  startTime?: string | null
+  endTime?: string | null
+  location: string
+  type: string
+  budget: number
+  budgetMin?: number | null
+  budgetMax?: number | null
+  headcount?: number | null
+  minAge?: number | null
+  maxAge?: number | null
+  venueType?: string | null
+  venueAccess?: string | null
+  notes?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  budgetExpenses?: Prisma.BudgetExpenseUncheckedCreateNestedManyWithoutEventInput
+  bookings?: Prisma.BookingUncheckedCreateNestedManyWithoutEventInput
+}
+
+export type EventCreateOrConnectWithoutBudgetCategoriesInput = {
+  where: Prisma.EventWhereUniqueInput
+  create: Prisma.XOR<Prisma.EventCreateWithoutBudgetCategoriesInput, Prisma.EventUncheckedCreateWithoutBudgetCategoriesInput>
+}
+
+export type EventUpsertWithoutBudgetCategoriesInput = {
+  update: Prisma.XOR<Prisma.EventUpdateWithoutBudgetCategoriesInput, Prisma.EventUncheckedUpdateWithoutBudgetCategoriesInput>
+  create: Prisma.XOR<Prisma.EventCreateWithoutBudgetCategoriesInput, Prisma.EventUncheckedCreateWithoutBudgetCategoriesInput>
+  where?: Prisma.EventWhereInput
+}
+
+export type EventUpdateToOneWithWhereWithoutBudgetCategoriesInput = {
+  where?: Prisma.EventWhereInput
+  data: Prisma.XOR<Prisma.EventUpdateWithoutBudgetCategoriesInput, Prisma.EventUncheckedUpdateWithoutBudgetCategoriesInput>
+}
+
+export type EventUpdateWithoutBudgetCategoriesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  startTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  endTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  location?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.StringFieldUpdateOperationsInput | string
+  budget?: Prisma.FloatFieldUpdateOperationsInput | number
+  budgetMin?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  budgetMax?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  headcount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  minAge?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxAge?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  venueType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  venueAccess?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organizer?: Prisma.UserUpdateOneRequiredWithoutEventsNestedInput
+  budgetExpenses?: Prisma.BudgetExpenseUpdateManyWithoutEventNestedInput
+  bookings?: Prisma.BookingUpdateManyWithoutEventNestedInput
+}
+
+export type EventUncheckedUpdateWithoutBudgetCategoriesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizerId?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  startTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  endTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  location?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.StringFieldUpdateOperationsInput | string
+  budget?: Prisma.FloatFieldUpdateOperationsInput | number
+  budgetMin?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  budgetMax?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  headcount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  minAge?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxAge?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  venueType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  venueAccess?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  budgetExpenses?: Prisma.BudgetExpenseUncheckedUpdateManyWithoutEventNestedInput
+  bookings?: Prisma.BookingUncheckedUpdateManyWithoutEventNestedInput
+}
+
+export type EventCreateWithoutBudgetExpensesInput = {
+  id?: string
+  title: string
+  date: Date | string
+  startTime?: string | null
+  endTime?: string | null
+  location: string
+  type: string
+  budget: number
+  budgetMin?: number | null
+  budgetMax?: number | null
+  headcount?: number | null
+  minAge?: number | null
+  maxAge?: number | null
+  venueType?: string | null
+  venueAccess?: string | null
+  notes?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  organizer: Prisma.UserCreateNestedOneWithoutEventsInput
+  budgetCategories?: Prisma.BudgetCategoryCreateNestedManyWithoutEventInput
+  bookings?: Prisma.BookingCreateNestedManyWithoutEventInput
+}
+
+export type EventUncheckedCreateWithoutBudgetExpensesInput = {
+  id?: string
+  organizerId: string
+  title: string
+  date: Date | string
+  startTime?: string | null
+  endTime?: string | null
+  location: string
+  type: string
+  budget: number
+  budgetMin?: number | null
+  budgetMax?: number | null
+  headcount?: number | null
+  minAge?: number | null
+  maxAge?: number | null
+  venueType?: string | null
+  venueAccess?: string | null
+  notes?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  budgetCategories?: Prisma.BudgetCategoryUncheckedCreateNestedManyWithoutEventInput
+  bookings?: Prisma.BookingUncheckedCreateNestedManyWithoutEventInput
+}
+
+export type EventCreateOrConnectWithoutBudgetExpensesInput = {
+  where: Prisma.EventWhereUniqueInput
+  create: Prisma.XOR<Prisma.EventCreateWithoutBudgetExpensesInput, Prisma.EventUncheckedCreateWithoutBudgetExpensesInput>
+}
+
+export type EventUpsertWithoutBudgetExpensesInput = {
+  update: Prisma.XOR<Prisma.EventUpdateWithoutBudgetExpensesInput, Prisma.EventUncheckedUpdateWithoutBudgetExpensesInput>
+  create: Prisma.XOR<Prisma.EventCreateWithoutBudgetExpensesInput, Prisma.EventUncheckedCreateWithoutBudgetExpensesInput>
+  where?: Prisma.EventWhereInput
+}
+
+export type EventUpdateToOneWithWhereWithoutBudgetExpensesInput = {
+  where?: Prisma.EventWhereInput
+  data: Prisma.XOR<Prisma.EventUpdateWithoutBudgetExpensesInput, Prisma.EventUncheckedUpdateWithoutBudgetExpensesInput>
+}
+
+export type EventUpdateWithoutBudgetExpensesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  startTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  endTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  location?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.StringFieldUpdateOperationsInput | string
+  budget?: Prisma.FloatFieldUpdateOperationsInput | number
+  budgetMin?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  budgetMax?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  headcount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  minAge?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxAge?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  venueType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  venueAccess?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organizer?: Prisma.UserUpdateOneRequiredWithoutEventsNestedInput
+  budgetCategories?: Prisma.BudgetCategoryUpdateManyWithoutEventNestedInput
+  bookings?: Prisma.BookingUpdateManyWithoutEventNestedInput
+}
+
+export type EventUncheckedUpdateWithoutBudgetExpensesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizerId?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  startTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  endTime?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  location?: Prisma.StringFieldUpdateOperationsInput | string
+  type?: Prisma.StringFieldUpdateOperationsInput | string
+  budget?: Prisma.FloatFieldUpdateOperationsInput | number
+  budgetMin?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  budgetMax?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  headcount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  minAge?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxAge?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  venueType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  venueAccess?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  budgetCategories?: Prisma.BudgetCategoryUncheckedUpdateManyWithoutEventNestedInput
+  bookings?: Prisma.BookingUncheckedUpdateManyWithoutEventNestedInput
 }
 
 export type EventCreateManyOrganizerInput = {
@@ -1013,6 +1291,8 @@ export type EventUpdateWithoutOrganizerInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  budgetCategories?: Prisma.BudgetCategoryUpdateManyWithoutEventNestedInput
+  budgetExpenses?: Prisma.BudgetExpenseUpdateManyWithoutEventNestedInput
   bookings?: Prisma.BookingUpdateManyWithoutEventNestedInput
 }
 
@@ -1035,6 +1315,8 @@ export type EventUncheckedUpdateWithoutOrganizerInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  budgetCategories?: Prisma.BudgetCategoryUncheckedUpdateManyWithoutEventNestedInput
+  budgetExpenses?: Prisma.BudgetExpenseUncheckedUpdateManyWithoutEventNestedInput
   bookings?: Prisma.BookingUncheckedUpdateManyWithoutEventNestedInput
 }
 
@@ -1065,10 +1347,14 @@ export type EventUncheckedUpdateManyWithoutOrganizerInput = {
  */
 
 export type EventCountOutputType = {
+  budgetCategories: number
+  budgetExpenses: number
   bookings: number
 }
 
 export type EventCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  budgetCategories?: boolean | EventCountOutputTypeCountBudgetCategoriesArgs
+  budgetExpenses?: boolean | EventCountOutputTypeCountBudgetExpensesArgs
   bookings?: boolean | EventCountOutputTypeCountBookingsArgs
 }
 
@@ -1080,6 +1366,20 @@ export type EventCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extens
    * Select specific fields to fetch from the EventCountOutputType
    */
   select?: Prisma.EventCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * EventCountOutputType without action
+ */
+export type EventCountOutputTypeCountBudgetCategoriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.BudgetCategoryWhereInput
+}
+
+/**
+ * EventCountOutputType without action
+ */
+export type EventCountOutputTypeCountBudgetExpensesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.BudgetExpenseWhereInput
 }
 
 /**
@@ -1111,6 +1411,8 @@ export type EventSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   createdAt?: boolean
   updatedAt?: boolean
   organizer?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  budgetCategories?: boolean | Prisma.Event$budgetCategoriesArgs<ExtArgs>
+  budgetExpenses?: boolean | Prisma.Event$budgetExpensesArgs<ExtArgs>
   bookings?: boolean | Prisma.Event$bookingsArgs<ExtArgs>
   _count?: boolean | Prisma.EventCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["event"]>
@@ -1186,6 +1488,8 @@ export type EventSelectScalar = {
 export type EventOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizerId" | "title" | "date" | "startTime" | "endTime" | "location" | "type" | "budget" | "budgetMin" | "budgetMax" | "headcount" | "minAge" | "maxAge" | "venueType" | "venueAccess" | "notes" | "createdAt" | "updatedAt", ExtArgs["result"]["event"]>
 export type EventInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   organizer?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  budgetCategories?: boolean | Prisma.Event$budgetCategoriesArgs<ExtArgs>
+  budgetExpenses?: boolean | Prisma.Event$budgetExpensesArgs<ExtArgs>
   bookings?: boolean | Prisma.Event$bookingsArgs<ExtArgs>
   _count?: boolean | Prisma.EventCountOutputTypeDefaultArgs<ExtArgs>
 }
@@ -1200,6 +1504,8 @@ export type $EventPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   name: "Event"
   objects: {
     organizer: Prisma.$UserPayload<ExtArgs>
+    budgetCategories: Prisma.$BudgetCategoryPayload<ExtArgs>[]
+    budgetExpenses: Prisma.$BudgetExpensePayload<ExtArgs>[]
     bookings: Prisma.$BookingPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
@@ -1617,6 +1923,8 @@ readonly fields: EventFieldRefs;
 export interface Prisma__EventClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   organizer<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  budgetCategories<T extends Prisma.Event$budgetCategoriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Event$budgetCategoriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BudgetCategoryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  budgetExpenses<T extends Prisma.Event$budgetExpensesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Event$budgetExpensesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BudgetExpensePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   bookings<T extends Prisma.Event$bookingsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Event$bookingsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BookingPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -2059,6 +2367,54 @@ export type EventDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Interna
    * Limit how many Events to delete.
    */
   limit?: number
+}
+
+/**
+ * Event.budgetCategories
+ */
+export type Event$budgetCategoriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the BudgetCategory
+   */
+  select?: Prisma.BudgetCategorySelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the BudgetCategory
+   */
+  omit?: Prisma.BudgetCategoryOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BudgetCategoryInclude<ExtArgs> | null
+  where?: Prisma.BudgetCategoryWhereInput
+  orderBy?: Prisma.BudgetCategoryOrderByWithRelationInput | Prisma.BudgetCategoryOrderByWithRelationInput[]
+  cursor?: Prisma.BudgetCategoryWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.BudgetCategoryScalarFieldEnum | Prisma.BudgetCategoryScalarFieldEnum[]
+}
+
+/**
+ * Event.budgetExpenses
+ */
+export type Event$budgetExpensesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the BudgetExpense
+   */
+  select?: Prisma.BudgetExpenseSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the BudgetExpense
+   */
+  omit?: Prisma.BudgetExpenseOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BudgetExpenseInclude<ExtArgs> | null
+  where?: Prisma.BudgetExpenseWhereInput
+  orderBy?: Prisma.BudgetExpenseOrderByWithRelationInput | Prisma.BudgetExpenseOrderByWithRelationInput[]
+  cursor?: Prisma.BudgetExpenseWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.BudgetExpenseScalarFieldEnum | Prisma.BudgetExpenseScalarFieldEnum[]
 }
 
 /**

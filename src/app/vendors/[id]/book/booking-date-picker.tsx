@@ -8,15 +8,25 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Calendar as CalendarIcon } from 'lucide-react'
 import { format } from 'date-fns'
+import { earliestDateKey, leadTimeText } from '@/lib/service-limits'
 
 interface BookingDatePickerProps {
   vendorId: string
   defaultDate?: string | Date
+  /** The service must be booked at least this many days ahead */
+  leadTimeDays?: number | null
 }
+
+/**
+ * The calendar's day as "YYYY-MM-DD", using the date the person clicked
+ * (not toISOString, which shifts to the day before in Malaysia).
+ */
+const keyOf = (d: Date) => format(d, 'yyyy-MM-dd')
 
 export default function BookingDatePicker({
   vendorId,
   defaultDate,
+  leadTimeDays,
 }: BookingDatePickerProps) {
   const [date, setDate] = useState<Date | undefined>(
     defaultDate ? new Date(defaultDate) : undefined
@@ -63,13 +73,14 @@ export default function BookingDatePicker({
     }
   }, [vendorId])
 
-  const todayKey = useMemo(
-    () => new Date(new Date().setHours(0, 0, 0, 0)),
-    []
-  )
+  // First date planners can pick: today, or later if the vendor needs notice
+  const firstKey = useMemo(() => earliestDateKey(leadTimeDays), [leadTimeDays])
 
-  const isBlocked = (d: Date) =>
-    blocked.has(d.toISOString().slice(0, 10))
+  const isBlocked = (d: Date) => blocked.has(keyOf(d))
+  const tooSoon = (d: Date) => keyOf(d) < firstKey
+
+  // The event's date can be too soon for this vendor: show it, but flag it
+  const chosenTooSoon = date ? tooSoon(date) : false
 
   return (
     <div className="space-y-3">
@@ -96,7 +107,7 @@ export default function BookingDatePicker({
             mode="single"
             selected={date}
             onSelect={setDate}
-            disabled={(d) => d < todayKey || isBlocked(d)}
+            disabled={(d) => tooSoon(d) || isBlocked(d)}
             initialFocus
           />
         </PopoverContent>
@@ -105,12 +116,21 @@ export default function BookingDatePicker({
       <Input
         type="hidden"
         name="date"
-        value={date ? date.toISOString().slice(0, 10) : ''}
+        value={date ? keyOf(date) : ''}
       />
 
-      <div className="text-xs text-muted-foreground">
-        Dates shown as faded are unavailable for this vendor.
-      </div>
+      {chosenTooSoon && leadTimeDays ? (
+        <div className="text-sm text-red-600">
+          This vendor needs to be booked at least {leadTimeText(leadTimeDays)} ahead. Please choose a
+          later date.
+        </div>
+      ) : (
+        <div className="text-xs text-muted-foreground">
+          {leadTimeDays && leadTimeDays > 0
+            ? `Book at least ${leadTimeText(leadTimeDays)} ahead. Faded dates are unavailable.`
+            : 'Dates shown as faded are unavailable for this vendor.'}
+        </div>
+      )}
     </div>
   )
 }

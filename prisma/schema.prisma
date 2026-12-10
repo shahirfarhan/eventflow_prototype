@@ -151,6 +151,10 @@ model Service {
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
+  minOrder     Int?   // min units/hours/days (per-guest services use minGuests)
+  maxOrder     Int?
+  leadTimeDays Int?   // must be booked at least this many days ahead
+
   // Relationships
   packages          Package[]
   images            ServiceImage[]
@@ -198,6 +202,9 @@ model Event {
   notes         String?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
+  budgetCategories BudgetCategory[]
+  budgetExpenses   BudgetExpense[]
+
 
   // Relationships
   bookings      Booking[]
@@ -236,6 +243,8 @@ model Booking {
   notes         String?
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
+
+  quantity     Int?   // number of units or days (fixed-price / per-day services)
 
   paymentReceiptUrl   String?
   paymentSubmittedAt  DateTime?
@@ -417,4 +426,29 @@ model ChatQuotation {
   @@index([bookingId])
   @@index([vendorId])
   @@index([serviceId])
+}
+
+model BudgetCategory {
+  id        String   @id @default(cuid())
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  name      String
+  planned   Float    @default(0)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@unique([eventId, name])
+}
+
+model BudgetExpense {
+  id         String   @id @default(cuid())
+  eventId    String
+  event      Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  category   String
+  name       String
+  amount     Float
+  receiptUrl String?
+  createdAt  DateTime @default(now())
+
+  @@index([eventId])
 }

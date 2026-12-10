@@ -37,6 +37,7 @@ import { AvailabilityButton } from "@/components/dashboard/availability-dialog"
 import AdminDashboardPage from "./admin/page"
 import EventsList from "./events/events-list"
 import BookingsList from "./bookings/bookings-list"
+import { BudgetTab } from "./budget/budget-tab"
 import {
   AttentionCard,
   MobileStats,
@@ -83,7 +84,7 @@ function isSameDay(a: Date, b: Date) {
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string }>
+  searchParams: Promise<{ tab?: string; event?: string }>
 }) {
   const session = await auth()
 
@@ -96,7 +97,7 @@ export default async function DashboardPage({
   const dl = dateLocale(locale)
 
   const role = session.user.role
-  const { tab } = await searchParams
+  const { tab, event: budgetEventId } = await searchParams
   const activeTab = tab ?? "overview"
   const firstName = session.user.name ?? t.there
 
@@ -405,6 +406,7 @@ export default async function DashboardPage({
     events: { title: t.myEvents, description: t.myEventsDesc },
     bookings: { title: t.bookings, description: t.bookingsDesc },
     saved: { title: t.savedVendors, description: t.savedVendorsDesc },
+    budget: { title: getDictionary(locale).budget.title, description: getDictionary(locale).budget.subtitle },
   }
   const header = headerCopy[activeTab] ?? headerCopy.overview
 
@@ -445,6 +447,10 @@ export default async function DashboardPage({
 
           {activeTab === "bookings" && (
             <BookingsList bookings={bookings as any} userRole={role} events={events} locale={locale}/>
+          )}
+
+          {activeTab === "budget" && (
+            <BudgetTab userId={session.user.id!} eventId={budgetEventId} locale={locale} />
           )}
 
           {activeTab === "vendors" && (

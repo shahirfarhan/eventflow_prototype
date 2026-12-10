@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, ImagePlus, Loader2, Star, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ImagePlus, Loader2, Star, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -25,6 +25,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  LEAD_TIME_OPTIONS,
+  leadTimeLabel,
+  leadTimeOptionLabel,
+  orderRangeLabel,
+  orderUnit,
+} from "@/lib/service-limits";
 
 const EVENT_CATEGORIES = [
   "Wedding",
@@ -99,6 +106,11 @@ export type EditableService = {
   includedItems: string[];
   minGuests: number | null;
   maxGuests: number | null;
+  /** Order limits for units / hours / days (per-guest services use min/maxGuests) */
+  minOrder?: number | null;
+  maxOrder?: number | null;
+  /** Must be booked at least this many days ahead */
+  leadTimeDays?: number | null;
   /** Photo URLs in order; the first one is the cover */
   images?: string[];
 };
@@ -137,6 +149,45 @@ export default function ServiceForm({ service }: { service?: EditableService }) 
   const [maxGuests, setMaxGuests] = useState(
     service?.maxGuests != null ? String(service.maxGuests) : ""
   );
+
+  /* ---------- Order limits ---------- */
+  const [minOrder, setMinOrder] = useState(
+    service?.minOrder != null ? String(service.minOrder) : ""
+  );
+  const [maxOrder, setMaxOrder] = useState(
+    service?.maxOrder != null ? String(service.maxOrder) : ""
+  );
+  const [leadTimeDays, setLeadTimeDays] = useState(String(service?.leadTimeDays ?? 0));
+
+  // What an "order" counts depends on how the service is priced
+  const unit = orderUnit(pricingModel); // guests / hours / days / units / null (custom)
+  const isPerGuest = pricingModel === "PER_PAX";
+  // Per-guest services keep using the guest boxes, so there's only one pair to fill in
+  const orderMin = isPerGuest ? minGuests : minOrder;
+  const orderMax = isPerGuest ? maxGuests : maxOrder;
+  const setOrderMin = isPerGuest ? setMinGuests : setMinOrder;
+  const setOrderMax = isPerGuest ? setMaxGuests : setMaxOrder;
+  // Same unit as the pricing model: Per Guest (Pax) → pax, Per Hour → hours, Per Day → days, Fixed → units
+  const UNIT_TEXT: Record<string, string> = {
+    PER_PAX: "pax",
+    PER_HOUR: "hours",
+    PER_DAY: "days",
+    FIXED: "units",
+  };
+  const unitText = UNIT_TEXT[pricingModel] ?? "";
+  const leadOptions: number[] = Array.from(
+    new Set<number>([...LEAD_TIME_OPTIONS, Number(leadTimeDays) || 0])
+  ).sort((a, b) => a - b);
+  const limitsSummary = [
+    orderRangeLabel({
+      pricingModel,
+      minGuests: minGuests ? Number(minGuests) : null,
+      maxGuests: maxGuests ? Number(maxGuests) : null,
+      minOrder: minOrder ? Number(minOrder) : null,
+      maxOrder: maxOrder ? Number(maxOrder) : null,
+    }),
+    leadTimeLabel(Number(leadTimeDays) || 0),
+  ].filter(Boolean);
 
   /* ---------- Photos (max 8, first = cover) ---------- */
 
@@ -280,6 +331,11 @@ export default function ServiceForm({ service }: { service?: EditableService }) 
       return;
     }
 
+    if (!isPerGuest && unit && minOrder && maxOrder && Number(maxOrder) < Number(minOrder)) {
+      toast.error("Maximum order must be greater than minimum order.");
+      return;
+    }
+
     setIsLoading(true);
 
     try {
@@ -301,6 +357,10 @@ export default function ServiceForm({ service }: { service?: EditableService }) 
           includedItems,
           minGuests: minGuests ? Number(minGuests) : null,
           maxGuests: maxGuests ? Number(maxGuests) : null,
+          // Units / hours / days limits (not used for per-guest or custom-quote services)
+          minOrder: !isPerGuest && unit && minOrder ? Number(minOrder) : null,
+          maxOrder: !isPerGuest && unit && maxOrder ? Number(maxOrder) : null,
+          leadTimeDays: Number(leadTimeDays) || null,
         }),
         }
       );
@@ -663,10 +723,10 @@ export default function ServiceForm({ service }: { service?: EditableService }) 
         <Card>
           <CardHeader>
             <CardTitle className="text-lg">
-              Package Details
+              Package &amp; Ordering
             </CardTitle>
             <CardDescription>
-              Explain what's included and the guest capacity.
+              What's included, how much planners can order, and how early they must book.
             </CardDescription>
           </CardHeader>
 
@@ -733,6 +793,96 @@ export default function ServiceForm({ service }: { service?: EditableService }) 
               </div>
             </div>
 
+            {/* ORDER LIMITS (the unit follows the pricing model) */}
+            {unit ? (
+              <div className="space-y-3">
+                <Label>Order Limits</Label>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="orderMin" className="text-sm">
+                      Minimum order
+                    </Label>
+                    <div className="relative">
+                      <Input
+                        id="orderMin"
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        value={orderMin}
+                        onChange={(e) => setOrderMin(e.target.value)}
+                        placeholder={isPerGuest ? "e.g. 50" : unit === "hours" ? "e.g. 3" : "e.g. 1"}
+                        className="h-11 pr-16"
+                      />
+                      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+                        {unitText}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="orderMax" className="text-sm">
+                      Maximum order
+                    </Label>
+                    <div className="relative">
+                      <Input
+                        id="orderMax"
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        value={orderMax}
+                        onChange={(e) => setOrderMax(e.target.value)}
+                        placeholder={isPerGuest ? "e.g. 300" : "e.g. 10"}
+                        className="h-11 pr-16"
+                      />
+                      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+                        {unitText}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {isPerGuest
+                    ? "How many pax (guests) you can serve. "
+                    : unit === "hours"
+                      ? "How many hours planners can book. "
+                      : unit === "days"
+                        ? "How many days planners can book. "
+                        : "How many units planners can order (e.g. 2–10 air coolers). "}
+                  Leave either field empty if there is no limit.
+                </p>
+              </div>
+            ) : (
+              <p className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">
+                Custom-quote services don&apos;t have order limits, because you agree the amount with
+                each planner.
+              </p>
+            )}
+
+            {/* HOW EARLY */}
+            <div className="space-y-3">
+              <Label htmlFor="leadTime">Book at least</Label>
+              <div className="relative">
+                <select
+                  id="leadTime"
+                  value={leadTimeDays}
+                  onChange={(e) => setLeadTimeDays(e.target.value)}
+                  className="h-11 w-full appearance-none rounded-md border border-input bg-transparent pl-3 pr-10 text-sm"
+                  style={{ WebkitAppearance: "none" }}
+                >
+                  {leadOptions.map((d) => (
+                    <option key={d} value={String(d)}>
+                      {leadTimeOptionLabel(d)}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Planners can&apos;t request dates sooner than this.
+              </p>
+            </div>
+
+            {/* Per-guest services already set guest numbers above */}
+            {!isPerGuest && (
             <div className="space-y-3">
               <Label>Guest Capacity</Label>
 
@@ -772,6 +922,7 @@ export default function ServiceForm({ service }: { service?: EditableService }) 
                 Leave either field empty if there is no limit.
               </p>
             </div>
+            )}
           </CardContent>
         </Card>
 
@@ -846,6 +997,15 @@ export default function ServiceForm({ service }: { service?: EditableService }) 
                   </p>
                 )}
               </div>
+            </div>
+
+            <div className="border-t pt-4">
+              <p className="mb-2 text-xs font-medium uppercase text-muted-foreground">
+                Ordering
+              </p>
+              <p className="text-sm">
+                {limitsSummary.length > 0 ? limitsSummary.join(" · ") : "No limits"}
+              </p>
             </div>
 
             <div className="border-t pt-4">

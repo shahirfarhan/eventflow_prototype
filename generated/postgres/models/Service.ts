@@ -29,12 +29,18 @@ export type ServiceAvgAggregateOutputType = {
   basePrice: number | null
   minGuests: number | null
   maxGuests: number | null
+  minOrder: number | null
+  maxOrder: number | null
+  leadTimeDays: number | null
 }
 
 export type ServiceSumAggregateOutputType = {
   basePrice: number | null
   minGuests: number | null
   maxGuests: number | null
+  minOrder: number | null
+  maxOrder: number | null
+  leadTimeDays: number | null
 }
 
 export type ServiceMinAggregateOutputType = {
@@ -49,6 +55,9 @@ export type ServiceMinAggregateOutputType = {
   maxGuests: number | null
   createdAt: Date | null
   updatedAt: Date | null
+  minOrder: number | null
+  maxOrder: number | null
+  leadTimeDays: number | null
 }
 
 export type ServiceMaxAggregateOutputType = {
@@ -63,6 +72,9 @@ export type ServiceMaxAggregateOutputType = {
   maxGuests: number | null
   createdAt: Date | null
   updatedAt: Date | null
+  minOrder: number | null
+  maxOrder: number | null
+  leadTimeDays: number | null
 }
 
 export type ServiceCountAggregateOutputType = {
@@ -79,6 +91,9 @@ export type ServiceCountAggregateOutputType = {
   maxGuests: number
   createdAt: number
   updatedAt: number
+  minOrder: number
+  maxOrder: number
+  leadTimeDays: number
   _all: number
 }
 
@@ -87,12 +102,18 @@ export type ServiceAvgAggregateInputType = {
   basePrice?: true
   minGuests?: true
   maxGuests?: true
+  minOrder?: true
+  maxOrder?: true
+  leadTimeDays?: true
 }
 
 export type ServiceSumAggregateInputType = {
   basePrice?: true
   minGuests?: true
   maxGuests?: true
+  minOrder?: true
+  maxOrder?: true
+  leadTimeDays?: true
 }
 
 export type ServiceMinAggregateInputType = {
@@ -107,6 +128,9 @@ export type ServiceMinAggregateInputType = {
   maxGuests?: true
   createdAt?: true
   updatedAt?: true
+  minOrder?: true
+  maxOrder?: true
+  leadTimeDays?: true
 }
 
 export type ServiceMaxAggregateInputType = {
@@ -121,6 +145,9 @@ export type ServiceMaxAggregateInputType = {
   maxGuests?: true
   createdAt?: true
   updatedAt?: true
+  minOrder?: true
+  maxOrder?: true
+  leadTimeDays?: true
 }
 
 export type ServiceCountAggregateInputType = {
@@ -137,6 +164,9 @@ export type ServiceCountAggregateInputType = {
   maxGuests?: true
   createdAt?: true
   updatedAt?: true
+  minOrder?: true
+  maxOrder?: true
+  leadTimeDays?: true
   _all?: true
 }
 
@@ -240,6 +270,9 @@ export type ServiceGroupByOutputType = {
   maxGuests: number | null
   createdAt: Date
   updatedAt: Date
+  minOrder: number | null
+  maxOrder: number | null
+  leadTimeDays: number | null
   _count: ServiceCountAggregateOutputType | null
   _avg: ServiceAvgAggregateOutputType | null
   _sum: ServiceSumAggregateOutputType | null
@@ -279,6 +312,9 @@ export type ServiceWhereInput = {
   maxGuests?: Prisma.IntNullableFilter<"Service"> | number | null
   createdAt?: Prisma.DateTimeFilter<"Service"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Service"> | Date | string
+  minOrder?: Prisma.IntNullableFilter<"Service"> | number | null
+  maxOrder?: Prisma.IntNullableFilter<"Service"> | number | null
+  leadTimeDays?: Prisma.IntNullableFilter<"Service"> | number | null
   vendor?: Prisma.XOR<Prisma.VendorProfileScalarRelationFilter, Prisma.VendorProfileWhereInput>
   packages?: Prisma.PackageListRelationFilter
   images?: Prisma.ServiceImageListRelationFilter
@@ -301,6 +337,9 @@ export type ServiceOrderByWithRelationInput = {
   maxGuests?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  minOrder?: Prisma.SortOrderInput | Prisma.SortOrder
+  maxOrder?: Prisma.SortOrderInput | Prisma.SortOrder
+  leadTimeDays?: Prisma.SortOrderInput | Prisma.SortOrder
   vendor?: Prisma.VendorProfileOrderByWithRelationInput
   packages?: Prisma.PackageOrderByRelationAggregateInput
   images?: Prisma.ServiceImageOrderByRelationAggregateInput
@@ -326,6 +365,9 @@ export type ServiceWhereUniqueInput = Prisma.AtLeast<{
   maxGuests?: Prisma.IntNullableFilter<"Service"> | number | null
   createdAt?: Prisma.DateTimeFilter<"Service"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Service"> | Date | string
+  minOrder?: Prisma.IntNullableFilter<"Service"> | number | null
+  maxOrder?: Prisma.IntNullableFilter<"Service"> | number | null
+  leadTimeDays?: Prisma.IntNullableFilter<"Service"> | number | null
   vendor?: Prisma.XOR<Prisma.VendorProfileScalarRelationFilter, Prisma.VendorProfileWhereInput>
   packages?: Prisma.PackageListRelationFilter
   images?: Prisma.ServiceImageListRelationFilter
@@ -348,6 +390,9 @@ export type ServiceOrderByWithAggregationInput = {
   maxGuests?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  minOrder?: Prisma.SortOrderInput | Prisma.SortOrder
+  maxOrder?: Prisma.SortOrderInput | Prisma.SortOrder
+  leadTimeDays?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.ServiceCountOrderByAggregateInput
   _avg?: Prisma.ServiceAvgOrderByAggregateInput
   _max?: Prisma.ServiceMaxOrderByAggregateInput
@@ -372,6 +417,9 @@ export type ServiceScalarWhereWithAggregatesInput = {
   maxGuests?: Prisma.IntNullableWithAggregatesFilter<"Service"> | number | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Service"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Service"> | Date | string
+  minOrder?: Prisma.IntNullableWithAggregatesFilter<"Service"> | number | null
+  maxOrder?: Prisma.IntNullableWithAggregatesFilter<"Service"> | number | null
+  leadTimeDays?: Prisma.IntNullableWithAggregatesFilter<"Service"> | number | null
 }
 
 export type ServiceCreateInput = {
@@ -387,6 +435,9 @@ export type ServiceCreateInput = {
   maxGuests?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  minOrder?: number | null
+  maxOrder?: number | null
+  leadTimeDays?: number | null
   vendor: Prisma.VendorProfileCreateNestedOneWithoutServicesInput
   packages?: Prisma.PackageCreateNestedManyWithoutServiceInput
   images?: Prisma.ServiceImageCreateNestedManyWithoutServiceInput
@@ -409,6 +460,9 @@ export type ServiceUncheckedCreateInput = {
   maxGuests?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  minOrder?: number | null
+  maxOrder?: number | null
+  leadTimeDays?: number | null
   packages?: Prisma.PackageUncheckedCreateNestedManyWithoutServiceInput
   images?: Prisma.ServiceImageUncheckedCreateNestedManyWithoutServiceInput
   bookings?: Prisma.BookingUncheckedCreateNestedManyWithoutServiceInput
@@ -429,6 +483,9 @@ export type ServiceUpdateInput = {
   maxGuests?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  minOrder?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxOrder?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leadTimeDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   vendor?: Prisma.VendorProfileUpdateOneRequiredWithoutServicesNestedInput
   packages?: Prisma.PackageUpdateManyWithoutServiceNestedInput
   images?: Prisma.ServiceImageUpdateManyWithoutServiceNestedInput
@@ -451,6 +508,9 @@ export type ServiceUncheckedUpdateInput = {
   maxGuests?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  minOrder?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxOrder?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leadTimeDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   packages?: Prisma.PackageUncheckedUpdateManyWithoutServiceNestedInput
   images?: Prisma.ServiceImageUncheckedUpdateManyWithoutServiceNestedInput
   bookings?: Prisma.BookingUncheckedUpdateManyWithoutServiceNestedInput
@@ -472,6 +532,9 @@ export type ServiceCreateManyInput = {
   maxGuests?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  minOrder?: number | null
+  maxOrder?: number | null
+  leadTimeDays?: number | null
 }
 
 export type ServiceUpdateManyMutationInput = {
@@ -487,6 +550,9 @@ export type ServiceUpdateManyMutationInput = {
   maxGuests?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  minOrder?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxOrder?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leadTimeDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
 }
 
 export type ServiceUncheckedUpdateManyInput = {
@@ -503,6 +569,9 @@ export type ServiceUncheckedUpdateManyInput = {
   maxGuests?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  minOrder?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxOrder?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leadTimeDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
 }
 
 export type ServiceListRelationFilter = {
@@ -529,12 +598,18 @@ export type ServiceCountOrderByAggregateInput = {
   maxGuests?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  minOrder?: Prisma.SortOrder
+  maxOrder?: Prisma.SortOrder
+  leadTimeDays?: Prisma.SortOrder
 }
 
 export type ServiceAvgOrderByAggregateInput = {
   basePrice?: Prisma.SortOrder
   minGuests?: Prisma.SortOrder
   maxGuests?: Prisma.SortOrder
+  minOrder?: Prisma.SortOrder
+  maxOrder?: Prisma.SortOrder
+  leadTimeDays?: Prisma.SortOrder
 }
 
 export type ServiceMaxOrderByAggregateInput = {
@@ -549,6 +624,9 @@ export type ServiceMaxOrderByAggregateInput = {
   maxGuests?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  minOrder?: Prisma.SortOrder
+  maxOrder?: Prisma.SortOrder
+  leadTimeDays?: Prisma.SortOrder
 }
 
 export type ServiceMinOrderByAggregateInput = {
@@ -563,12 +641,18 @@ export type ServiceMinOrderByAggregateInput = {
   maxGuests?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  minOrder?: Prisma.SortOrder
+  maxOrder?: Prisma.SortOrder
+  leadTimeDays?: Prisma.SortOrder
 }
 
 export type ServiceSumOrderByAggregateInput = {
   basePrice?: Prisma.SortOrder
   minGuests?: Prisma.SortOrder
   maxGuests?: Prisma.SortOrder
+  minOrder?: Prisma.SortOrder
+  maxOrder?: Prisma.SortOrder
+  leadTimeDays?: Prisma.SortOrder
 }
 
 export type ServiceScalarRelationFilter = {
@@ -738,6 +822,9 @@ export type ServiceCreateWithoutVendorInput = {
   maxGuests?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  minOrder?: number | null
+  maxOrder?: number | null
+  leadTimeDays?: number | null
   packages?: Prisma.PackageCreateNestedManyWithoutServiceInput
   images?: Prisma.ServiceImageCreateNestedManyWithoutServiceInput
   bookings?: Prisma.BookingCreateNestedManyWithoutServiceInput
@@ -758,6 +845,9 @@ export type ServiceUncheckedCreateWithoutVendorInput = {
   maxGuests?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  minOrder?: number | null
+  maxOrder?: number | null
+  leadTimeDays?: number | null
   packages?: Prisma.PackageUncheckedCreateNestedManyWithoutServiceInput
   images?: Prisma.ServiceImageUncheckedCreateNestedManyWithoutServiceInput
   bookings?: Prisma.BookingUncheckedCreateNestedManyWithoutServiceInput
@@ -808,6 +898,9 @@ export type ServiceScalarWhereInput = {
   maxGuests?: Prisma.IntNullableFilter<"Service"> | number | null
   createdAt?: Prisma.DateTimeFilter<"Service"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Service"> | Date | string
+  minOrder?: Prisma.IntNullableFilter<"Service"> | number | null
+  maxOrder?: Prisma.IntNullableFilter<"Service"> | number | null
+  leadTimeDays?: Prisma.IntNullableFilter<"Service"> | number | null
 }
 
 export type ServiceCreateWithoutPackagesInput = {
@@ -823,6 +916,9 @@ export type ServiceCreateWithoutPackagesInput = {
   maxGuests?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  minOrder?: number | null
+  maxOrder?: number | null
+  leadTimeDays?: number | null
   vendor: Prisma.VendorProfileCreateNestedOneWithoutServicesInput
   images?: Prisma.ServiceImageCreateNestedManyWithoutServiceInput
   bookings?: Prisma.BookingCreateNestedManyWithoutServiceInput
@@ -844,6 +940,9 @@ export type ServiceUncheckedCreateWithoutPackagesInput = {
   maxGuests?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  minOrder?: number | null
+  maxOrder?: number | null
+  leadTimeDays?: number | null
   images?: Prisma.ServiceImageUncheckedCreateNestedManyWithoutServiceInput
   bookings?: Prisma.BookingUncheckedCreateNestedManyWithoutServiceInput
   messagesAsContext?: Prisma.MessageUncheckedCreateNestedManyWithoutContextServiceInput
@@ -879,6 +978,9 @@ export type ServiceUpdateWithoutPackagesInput = {
   maxGuests?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  minOrder?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxOrder?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leadTimeDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   vendor?: Prisma.VendorProfileUpdateOneRequiredWithoutServicesNestedInput
   images?: Prisma.ServiceImageUpdateManyWithoutServiceNestedInput
   bookings?: Prisma.BookingUpdateManyWithoutServiceNestedInput
@@ -900,6 +1002,9 @@ export type ServiceUncheckedUpdateWithoutPackagesInput = {
   maxGuests?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  minOrder?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxOrder?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leadTimeDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   images?: Prisma.ServiceImageUncheckedUpdateManyWithoutServiceNestedInput
   bookings?: Prisma.BookingUncheckedUpdateManyWithoutServiceNestedInput
   messagesAsContext?: Prisma.MessageUncheckedUpdateManyWithoutContextServiceNestedInput
@@ -919,6 +1024,9 @@ export type ServiceCreateWithoutBookingsInput = {
   maxGuests?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  minOrder?: number | null
+  maxOrder?: number | null
+  leadTimeDays?: number | null
   vendor: Prisma.VendorProfileCreateNestedOneWithoutServicesInput
   packages?: Prisma.PackageCreateNestedManyWithoutServiceInput
   images?: Prisma.ServiceImageCreateNestedManyWithoutServiceInput
@@ -940,6 +1048,9 @@ export type ServiceUncheckedCreateWithoutBookingsInput = {
   maxGuests?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  minOrder?: number | null
+  maxOrder?: number | null
+  leadTimeDays?: number | null
   packages?: Prisma.PackageUncheckedCreateNestedManyWithoutServiceInput
   images?: Prisma.ServiceImageUncheckedCreateNestedManyWithoutServiceInput
   messagesAsContext?: Prisma.MessageUncheckedCreateNestedManyWithoutContextServiceInput
@@ -975,6 +1086,9 @@ export type ServiceUpdateWithoutBookingsInput = {
   maxGuests?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  minOrder?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxOrder?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leadTimeDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   vendor?: Prisma.VendorProfileUpdateOneRequiredWithoutServicesNestedInput
   packages?: Prisma.PackageUpdateManyWithoutServiceNestedInput
   images?: Prisma.ServiceImageUpdateManyWithoutServiceNestedInput
@@ -996,6 +1110,9 @@ export type ServiceUncheckedUpdateWithoutBookingsInput = {
   maxGuests?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  minOrder?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxOrder?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leadTimeDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   packages?: Prisma.PackageUncheckedUpdateManyWithoutServiceNestedInput
   images?: Prisma.ServiceImageUncheckedUpdateManyWithoutServiceNestedInput
   messagesAsContext?: Prisma.MessageUncheckedUpdateManyWithoutContextServiceNestedInput
@@ -1015,6 +1132,9 @@ export type ServiceCreateWithoutMessagesAsContextInput = {
   maxGuests?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  minOrder?: number | null
+  maxOrder?: number | null
+  leadTimeDays?: number | null
   vendor: Prisma.VendorProfileCreateNestedOneWithoutServicesInput
   packages?: Prisma.PackageCreateNestedManyWithoutServiceInput
   images?: Prisma.ServiceImageCreateNestedManyWithoutServiceInput
@@ -1036,6 +1156,9 @@ export type ServiceUncheckedCreateWithoutMessagesAsContextInput = {
   maxGuests?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  minOrder?: number | null
+  maxOrder?: number | null
+  leadTimeDays?: number | null
   packages?: Prisma.PackageUncheckedCreateNestedManyWithoutServiceInput
   images?: Prisma.ServiceImageUncheckedCreateNestedManyWithoutServiceInput
   bookings?: Prisma.BookingUncheckedCreateNestedManyWithoutServiceInput
@@ -1071,6 +1194,9 @@ export type ServiceUpdateWithoutMessagesAsContextInput = {
   maxGuests?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  minOrder?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxOrder?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leadTimeDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   vendor?: Prisma.VendorProfileUpdateOneRequiredWithoutServicesNestedInput
   packages?: Prisma.PackageUpdateManyWithoutServiceNestedInput
   images?: Prisma.ServiceImageUpdateManyWithoutServiceNestedInput
@@ -1092,6 +1218,9 @@ export type ServiceUncheckedUpdateWithoutMessagesAsContextInput = {
   maxGuests?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  minOrder?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxOrder?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leadTimeDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   packages?: Prisma.PackageUncheckedUpdateManyWithoutServiceNestedInput
   images?: Prisma.ServiceImageUncheckedUpdateManyWithoutServiceNestedInput
   bookings?: Prisma.BookingUncheckedUpdateManyWithoutServiceNestedInput
@@ -1111,6 +1240,9 @@ export type ServiceCreateWithoutImagesInput = {
   maxGuests?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  minOrder?: number | null
+  maxOrder?: number | null
+  leadTimeDays?: number | null
   vendor: Prisma.VendorProfileCreateNestedOneWithoutServicesInput
   packages?: Prisma.PackageCreateNestedManyWithoutServiceInput
   bookings?: Prisma.BookingCreateNestedManyWithoutServiceInput
@@ -1132,6 +1264,9 @@ export type ServiceUncheckedCreateWithoutImagesInput = {
   maxGuests?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  minOrder?: number | null
+  maxOrder?: number | null
+  leadTimeDays?: number | null
   packages?: Prisma.PackageUncheckedCreateNestedManyWithoutServiceInput
   bookings?: Prisma.BookingUncheckedCreateNestedManyWithoutServiceInput
   messagesAsContext?: Prisma.MessageUncheckedCreateNestedManyWithoutContextServiceInput
@@ -1167,6 +1302,9 @@ export type ServiceUpdateWithoutImagesInput = {
   maxGuests?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  minOrder?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxOrder?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leadTimeDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   vendor?: Prisma.VendorProfileUpdateOneRequiredWithoutServicesNestedInput
   packages?: Prisma.PackageUpdateManyWithoutServiceNestedInput
   bookings?: Prisma.BookingUpdateManyWithoutServiceNestedInput
@@ -1188,6 +1326,9 @@ export type ServiceUncheckedUpdateWithoutImagesInput = {
   maxGuests?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  minOrder?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxOrder?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leadTimeDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   packages?: Prisma.PackageUncheckedUpdateManyWithoutServiceNestedInput
   bookings?: Prisma.BookingUncheckedUpdateManyWithoutServiceNestedInput
   messagesAsContext?: Prisma.MessageUncheckedUpdateManyWithoutContextServiceNestedInput
@@ -1207,6 +1348,9 @@ export type ServiceCreateWithoutChatQuotationsInput = {
   maxGuests?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  minOrder?: number | null
+  maxOrder?: number | null
+  leadTimeDays?: number | null
   vendor: Prisma.VendorProfileCreateNestedOneWithoutServicesInput
   packages?: Prisma.PackageCreateNestedManyWithoutServiceInput
   images?: Prisma.ServiceImageCreateNestedManyWithoutServiceInput
@@ -1228,6 +1372,9 @@ export type ServiceUncheckedCreateWithoutChatQuotationsInput = {
   maxGuests?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  minOrder?: number | null
+  maxOrder?: number | null
+  leadTimeDays?: number | null
   packages?: Prisma.PackageUncheckedCreateNestedManyWithoutServiceInput
   images?: Prisma.ServiceImageUncheckedCreateNestedManyWithoutServiceInput
   bookings?: Prisma.BookingUncheckedCreateNestedManyWithoutServiceInput
@@ -1263,6 +1410,9 @@ export type ServiceUpdateWithoutChatQuotationsInput = {
   maxGuests?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  minOrder?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxOrder?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leadTimeDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   vendor?: Prisma.VendorProfileUpdateOneRequiredWithoutServicesNestedInput
   packages?: Prisma.PackageUpdateManyWithoutServiceNestedInput
   images?: Prisma.ServiceImageUpdateManyWithoutServiceNestedInput
@@ -1284,6 +1434,9 @@ export type ServiceUncheckedUpdateWithoutChatQuotationsInput = {
   maxGuests?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  minOrder?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxOrder?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leadTimeDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   packages?: Prisma.PackageUncheckedUpdateManyWithoutServiceNestedInput
   images?: Prisma.ServiceImageUncheckedUpdateManyWithoutServiceNestedInput
   bookings?: Prisma.BookingUncheckedUpdateManyWithoutServiceNestedInput
@@ -1303,6 +1456,9 @@ export type ServiceCreateManyVendorInput = {
   maxGuests?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  minOrder?: number | null
+  maxOrder?: number | null
+  leadTimeDays?: number | null
 }
 
 export type ServiceUpdateWithoutVendorInput = {
@@ -1318,6 +1474,9 @@ export type ServiceUpdateWithoutVendorInput = {
   maxGuests?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  minOrder?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxOrder?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leadTimeDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   packages?: Prisma.PackageUpdateManyWithoutServiceNestedInput
   images?: Prisma.ServiceImageUpdateManyWithoutServiceNestedInput
   bookings?: Prisma.BookingUpdateManyWithoutServiceNestedInput
@@ -1338,6 +1497,9 @@ export type ServiceUncheckedUpdateWithoutVendorInput = {
   maxGuests?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  minOrder?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxOrder?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leadTimeDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   packages?: Prisma.PackageUncheckedUpdateManyWithoutServiceNestedInput
   images?: Prisma.ServiceImageUncheckedUpdateManyWithoutServiceNestedInput
   bookings?: Prisma.BookingUncheckedUpdateManyWithoutServiceNestedInput
@@ -1358,6 +1520,9 @@ export type ServiceUncheckedUpdateManyWithoutVendorInput = {
   maxGuests?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  minOrder?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxOrder?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leadTimeDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
 }
 
 
@@ -1441,6 +1606,9 @@ export type ServiceSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   maxGuests?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  minOrder?: boolean
+  maxOrder?: boolean
+  leadTimeDays?: boolean
   vendor?: boolean | Prisma.VendorProfileDefaultArgs<ExtArgs>
   packages?: boolean | Prisma.Service$packagesArgs<ExtArgs>
   images?: boolean | Prisma.Service$imagesArgs<ExtArgs>
@@ -1464,6 +1632,9 @@ export type ServiceSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   maxGuests?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  minOrder?: boolean
+  maxOrder?: boolean
+  leadTimeDays?: boolean
   vendor?: boolean | Prisma.VendorProfileDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["service"]>
 
@@ -1481,6 +1652,9 @@ export type ServiceSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   maxGuests?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  minOrder?: boolean
+  maxOrder?: boolean
+  leadTimeDays?: boolean
   vendor?: boolean | Prisma.VendorProfileDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["service"]>
 
@@ -1498,9 +1672,12 @@ export type ServiceSelectScalar = {
   maxGuests?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  minOrder?: boolean
+  maxOrder?: boolean
+  leadTimeDays?: boolean
 }
 
-export type ServiceOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "vendorId" | "name" | "description" | "basePrice" | "occasions" | "pricingModel" | "locationsCovered" | "includedItems" | "minGuests" | "maxGuests" | "createdAt" | "updatedAt", ExtArgs["result"]["service"]>
+export type ServiceOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "vendorId" | "name" | "description" | "basePrice" | "occasions" | "pricingModel" | "locationsCovered" | "includedItems" | "minGuests" | "maxGuests" | "createdAt" | "updatedAt" | "minOrder" | "maxOrder" | "leadTimeDays", ExtArgs["result"]["service"]>
 export type ServiceInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   vendor?: boolean | Prisma.VendorProfileDefaultArgs<ExtArgs>
   packages?: boolean | Prisma.Service$packagesArgs<ExtArgs>
@@ -1541,6 +1718,9 @@ export type $ServicePayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     maxGuests: number | null
     createdAt: Date
     updatedAt: Date
+    minOrder: number | null
+    maxOrder: number | null
+    leadTimeDays: number | null
   }, ExtArgs["result"]["service"]>
   composites: {}
 }
@@ -1983,6 +2163,9 @@ export interface ServiceFieldRefs {
   readonly maxGuests: Prisma.FieldRef<"Service", 'Int'>
   readonly createdAt: Prisma.FieldRef<"Service", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Service", 'DateTime'>
+  readonly minOrder: Prisma.FieldRef<"Service", 'Int'>
+  readonly maxOrder: Prisma.FieldRef<"Service", 'Int'>
+  readonly leadTimeDays: Prisma.FieldRef<"Service", 'Int'>
 }
     
 

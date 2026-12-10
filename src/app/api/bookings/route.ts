@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { notifyVendorNewBooking } from "@/lib/notifications";
 import { notifyAdmin, preview } from "@/lib/admin-notify";
+import { checkBookingLimits } from "@/lib/service-limits";
 
 export async function POST(req: Request) {
   const session = await auth();
@@ -32,6 +33,7 @@ export async function POST(req: Request) {
       venueAccess,
       budgetMin,
       budgetMax,
+      quantity,
     } = body;
 
     if (!vendorId || !eventId || !date || !price) {
@@ -89,7 +91,17 @@ export async function POST(req: Request) {
       serviceId
         ? prisma.service.findUnique({
             where: { id: serviceId },
-            select: { id: true, name: true },
+            select: {
+              id: true,
+              name: true,
+              // Order limits, checked below
+              pricingModel: true,
+              minGuests: true,
+              maxGuests: true,
+              minOrder: true,
+              maxOrder: true,
+              leadTimeDays: true,
+            },
           })
         : Promise.resolve(null),
       prisma.event.findUnique({
@@ -119,6 +131,21 @@ export async function POST(req: Request) {
         })
       : null;
 
+    // The service's order limits (how early, min/max order) apply here too, not just in the form
+    const qty = cleanInt(quantity, 1, 100000);
+    if (service) {
+      const limitError = checkBookingLimits(service, {
+        date: String(date),
+        guests: guests ? parseInt(guests, 10) : null,
+        startTime: sTime,
+        endTime: eTime,
+        quantity: qty,
+      });
+      if (limitError) {
+        return NextResponse.json({ error: limitError }, { status: 400 });
+      }
+    }
+
     const booking = await prisma.booking.create({
       data: {
         vendorId,
@@ -140,6 +167,7 @@ export async function POST(req: Request) {
         budgetMax: bMax,
         specialRequests: notes || null,
         notes: notes || null,
+        quantity: qty,
         status: "PENDING",
       },
     });

@@ -27,6 +27,11 @@ const serviceSchema = z
     includedItems: stringList(50),
     minGuests: optionalCount,
     maxGuests: optionalCount,
+    // Order limits (units / hours / days; per-guest services use min/maxGuests)
+    minOrder: optionalCount,
+    maxOrder: optionalCount,
+    // Must be booked at least this many days ahead (0 / empty = no minimum)
+    leadTimeDays: optionalCount,
     // Photo links in display order (first = cover)
     images: z.array(z.string().trim().min(1).max(2000)).max(20),
   })
@@ -34,6 +39,10 @@ const serviceSchema = z
   .refine(
     (d) => d.minGuests == null || d.maxGuests == null || d.minGuests <= d.maxGuests,
     { message: "Minimum guests can't be more than maximum guests", path: ["minGuests"] }
+  )
+  .refine(
+    (d) => d.minOrder == null || d.maxOrder == null || d.minOrder <= d.maxOrder,
+    { message: "Minimum order can't be more than maximum order", path: ["minOrder"] }
   );
 
 async function findOwnedService(serviceId: string, userId: string) {
@@ -81,6 +90,9 @@ export async function PUT(
           ...(data.includedItems !== undefined && { includedItems: data.includedItems }),
           ...(data.minGuests !== undefined && { minGuests: data.minGuests }),
           ...(data.maxGuests !== undefined && { maxGuests: data.maxGuests }),
+          ...(data.minOrder !== undefined && { minOrder: data.minOrder }),
+          ...(data.maxOrder !== undefined && { maxOrder: data.maxOrder }),
+          ...(data.leadTimeDays !== undefined && { leadTimeDays: data.leadTimeDays || null }),
         },
       });
 

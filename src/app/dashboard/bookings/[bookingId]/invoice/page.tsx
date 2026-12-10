@@ -70,6 +70,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ bookin
       endTime: true,
       location: true,
       guests: true,
+      quantity: true, // units or days ordered (fixed-price / per-day services)
       organizerId: true,
       paymentVerifiedAt: true,
       vendorCompletedAt: true,
@@ -135,6 +136,11 @@ export default async function InvoicePage({ params }: { params: Promise<{ bookin
     qty = booking.guests
     unit = base
     qtyLabel = `${qty} pax`
+  } else if ((model === "FIXED" || model === "PER_DAY") && booking.quantity && booking.quantity > 1) {
+    // e.g. 4 air coolers × RM 180, or 3 days × RM 500
+    qty = booking.quantity
+    unit = total / qty
+    qtyLabel = model === "PER_DAY" ? `${qty} days` : `${qty}`
   } else if (model === "PER_HOUR" && hours && base > 0 && close(Math.round(base * hours), total)) {
     qty = hours
     unit = base
