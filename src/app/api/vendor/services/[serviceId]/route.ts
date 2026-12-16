@@ -2,6 +2,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { cleanAddOnsForSave } from "@/lib/add-ons";
 
 // Empty box ("") or null → null; otherwise a whole number ≥ 0
 const optionalCount = z.preprocess(
@@ -32,6 +33,8 @@ const serviceSchema = z
     maxOrder: optionalCount,
     // Must be booked at least this many days ahead (0 / empty = no minimum)
     leadTimeDays: optionalCount,
+    // Planner must pay this many days before the event (0 / empty = no deadline)
+    paymentDueDays: optionalCount,
     // Photo links in display order (first = cover)
     images: z.array(z.string().trim().min(1).max(2000)).max(20),
   })
@@ -66,7 +69,8 @@ export async function PUT(
     return NextResponse.json({ error: "Not found or unauthorized" }, { status: 404 });
   }
 
-  const parsed = serviceSchema.safeParse(await req.json().catch(() => ({})));
+  const body = await req.json().catch(() => ({}));
+  const parsed = serviceSchema.safeParse(body);
   if (!parsed.success) {
     const first = parsed.error.issues[0];
     return NextResponse.json(
@@ -75,6 +79,12 @@ export async function PUT(
     );
   }
   const { images, ...data } = parsed.data;
+
+  // Add-ons: only changed when the form sends them
+  const addOns = body && "addOns" in body ? cleanAddOnsForSave(body.addOns) : undefined;
+  if (addOns && "error" in addOns) {
+    return NextResponse.json({ error: addOns.error }, { status: 400 });
+  }
 
   try {
     const updatedService = await prisma.$transaction(async (tx) => {
@@ -93,6 +103,9 @@ export async function PUT(
           ...(data.minOrder !== undefined && { minOrder: data.minOrder }),
           ...(data.maxOrder !== undefined && { maxOrder: data.maxOrder }),
           ...(data.leadTimeDays !== undefined && { leadTimeDays: data.leadTimeDays || null }),
+          ...(data.paymentDueDays !== undefined && { paymentDueDays: data.paymentDueDays || null }),
+          // An empty list means the vendor removed all add-ons
+          ...(addOns !== undefined && { addOns: addOns as any }),
         },
       });
 

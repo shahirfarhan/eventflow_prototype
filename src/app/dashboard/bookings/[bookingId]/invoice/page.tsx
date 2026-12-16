@@ -6,6 +6,7 @@ import { ArrowLeft } from "lucide-react"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { PrintButton } from "./print-button"
+import { parseAddOns } from "@/lib/add-ons"
 
 /**
  * Printable A4 invoice for a COMPLETED booking.
@@ -71,6 +72,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ bookin
       location: true,
       guests: true,
       quantity: true, // units or days ordered (fixed-price / per-day services)
+      addOns: true, // extras picked, with the prices at booking time
       organizerId: true,
       paymentVerifiedAt: true,
       vendorCompletedAt: true,
@@ -123,25 +125,29 @@ export default async function InvoicePage({ params }: { params: Promise<{ bookin
 
   /* ---------- Numbers ---------- */
   const total = Number(booking.price ?? 0)
+  // The booking price includes add-ons; split them out into their own lines
+  const addOnLines = parseAddOns(booking.addOns)
+  const addOnSum = addOnLines.reduce((s, a) => s + a.price, 0)
+  const serviceTotal = Math.max(0, total - addOnSum)
   const model = booking.service?.pricingModel ?? "FIXED"
   const base = Number(booking.service?.basePrice ?? 0)
   const hours = hoursBetween(booking.startTime, booking.endTime)
   const close = (a: number, b: number) => Math.abs(a - b) < 0.01
 
-  // Show qty × unit price when it matches the booked price; otherwise 1 × total
+  // Show qty × unit price when it matches the booked price; otherwise 1 × serviceTotal
   let qty = 1
-  let unit = total
+  let unit = serviceTotal
   let qtyLabel = "1"
-  if (model === "PER_PAX" && booking.guests && base > 0 && close(base * booking.guests, total)) {
+  if (model === "PER_PAX" && booking.guests && base > 0 && close(base * booking.guests, serviceTotal)) {
     qty = booking.guests
     unit = base
     qtyLabel = `${qty} pax`
   } else if ((model === "FIXED" || model === "PER_DAY") && booking.quantity && booking.quantity > 1) {
     // e.g. 4 air coolers × RM 180, or 3 days × RM 500
     qty = booking.quantity
-    unit = total / qty
+    unit = serviceTotal / qty
     qtyLabel = model === "PER_DAY" ? `${qty} days` : `${qty}`
-  } else if (model === "PER_HOUR" && hours && base > 0 && close(Math.round(base * hours), total)) {
+  } else if (model === "PER_HOUR" && hours && base > 0 && close(Math.round(base * hours), serviceTotal)) {
     qty = hours
     unit = base
     qtyLabel = `${hours % 1 ? hours.toFixed(1) : hours} hr`
@@ -332,9 +338,22 @@ export default async function InvoicePage({ params }: { params: Promise<{ bookin
               <td style={{ padding: "14px 0", textAlign: "right", whiteSpace: "nowrap" }}>{qtyLabel}</td>
               <td style={{ padding: "14px 0", textAlign: "right", whiteSpace: "nowrap" }}>{money(unit)}</td>
               <td style={{ padding: "14px 0", textAlign: "right", fontWeight: 700, whiteSpace: "nowrap" }}>
-                {money(total)}
+                {money(serviceTotal)}
               </td>
             </tr>
+            {addOnLines.map((a) => (
+              <tr key={a.id} style={{ borderBottom: "1px solid #ece7df", verticalAlign: "top" }}>
+                <td style={{ padding: "12px 16px 12px 0" }}>
+                  <div style={{ fontWeight: 600 }}>{a.name}</div>
+                  <div style={{ color: "#6b645c", fontSize: 12 }}>Add-on</div>
+                </td>
+                <td style={{ padding: "12px 0", textAlign: "right" }}>1</td>
+                <td style={{ padding: "12px 0", textAlign: "right", whiteSpace: "nowrap" }}>{money(a.price)}</td>
+                <td style={{ padding: "12px 0", textAlign: "right", fontWeight: 700, whiteSpace: "nowrap" }}>
+                  {money(a.price)}
+                </td>
+              </tr>
+            ))}
           </tbody>
         </table>
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, ImagePlus, Loader2, Star, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ImagePlus, Loader2, Plus, Star, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -27,11 +27,14 @@ import {
 } from "@/components/ui/select";
 import {
   LEAD_TIME_OPTIONS,
+  PAYMENT_DUE_OPTIONS,
   leadTimeLabel,
   leadTimeOptionLabel,
+  paymentDueOptionLabel,
   orderRangeLabel,
   orderUnit,
 } from "@/lib/service-limits";
+import { MAX_ADD_ONS, newAddOnId, type AddOn } from "@/lib/add-ons";
 
 const EVENT_CATEGORIES = [
   "Wedding",
@@ -111,6 +114,10 @@ export type EditableService = {
   maxOrder?: number | null;
   /** Must be booked at least this many days ahead */
   leadTimeDays?: number | null;
+  /** Planner must pay this many days before the event */
+  paymentDueDays?: number | null;
+  /** Optional extras planners can add, e.g. "Drone footage" +RM 350 */
+  addOns?: AddOn[] | null;
   /** Photo URLs in order; the first one is the cover */
   images?: string[];
 };
@@ -158,6 +165,11 @@ export default function ServiceForm({ service }: { service?: EditableService }) 
     service?.maxOrder != null ? String(service.maxOrder) : ""
   );
   const [leadTimeDays, setLeadTimeDays] = useState(String(service?.leadTimeDays ?? 0));
+  // Payment deadline: how long before the event planners must pay (shown on the booking form only)
+  const [paymentDueDays, setPaymentDueDays] = useState(String(service?.paymentDueDays ?? 0));
+  const paymentOptions: number[] = Array.from(
+    new Set<number>([...PAYMENT_DUE_OPTIONS, Number(paymentDueDays) || 0])
+  ).sort((a, b) => a - b);
 
   // What an "order" counts depends on how the service is priced
   const unit = orderUnit(pricingModel); // guests / hours / days / units / null (custom)
@@ -188,6 +200,24 @@ export default function ServiceForm({ service }: { service?: EditableService }) 
     }),
     leadTimeLabel(Number(leadTimeDays) || 0),
   ].filter(Boolean);
+
+  /* ---------- Add-ons (optional extras with their own price) ---------- */
+  type AddOnRow = { id: string; name: string; price: string };
+  const [addOns, setAddOns] = useState<AddOnRow[]>(
+    (Array.isArray(service?.addOns) ? service!.addOns : []).map((a) => ({
+      id: a.id,
+      name: a.name,
+      price: String(a.price ?? ""),
+    }))
+  );
+  const addAddOn = () =>
+    setAddOns((list) =>
+      list.length >= MAX_ADD_ONS ? list : [...list, { id: newAddOnId(), name: "", price: "" }]
+    );
+  const updateAddOn = (id: string, field: "name" | "price", value: string) =>
+    setAddOns((list) => list.map((a) => (a.id === id ? { ...a, [field]: value } : a)));
+  const removeAddOn = (id: string) => setAddOns((list) => list.filter((a) => a.id !== id));
+  const filledAddOns = addOns.filter((a) => a.name.trim() || a.price !== "");
 
   /* ---------- Photos (max 8, first = cover) ---------- */
 
@@ -336,6 +366,17 @@ export default function ServiceForm({ service }: { service?: EditableService }) 
       return;
     }
 
+    for (const a of filledAddOns) {
+      if (!a.name.trim()) {
+        toast.error("Every add-on needs a name.");
+        return;
+      }
+      if (a.price === "" || Number(a.price) < 0 || Number.isNaN(Number(a.price))) {
+        toast.error(`Enter a price for "${a.name.trim()}".`);
+        return;
+      }
+    }
+
     setIsLoading(true);
 
     try {
@@ -361,12 +402,16 @@ export default function ServiceForm({ service }: { service?: EditableService }) 
           minOrder: !isPerGuest && unit && minOrder ? Number(minOrder) : null,
           maxOrder: !isPerGuest && unit && maxOrder ? Number(maxOrder) : null,
           leadTimeDays: Number(leadTimeDays) || null,
+          paymentDueDays: Number(paymentDueDays) || null,
+          addOns: filledAddOns.map((a) => ({ id: a.id, name: a.name.trim(), price: Number(a.price) })),
         }),
         }
       );
 
       if (!response.ok) {
-        throw new Error(isEditing ? "Failed to update service" : "Failed to create service");
+        // Show the server's reason (e.g. "Every add-on needs a name")
+        const json = await response.json().catch(() => null);
+        throw new Error(json?.error || (isEditing ? "Failed to update service" : "Failed to create service"));
       }
 
       // Then save the photos against the service (new services: use the id the API returns)
@@ -386,9 +431,7 @@ export default function ServiceForm({ service }: { service?: EditableService }) 
       router.refresh();
     } catch (error) {
       toast.error(
-        error instanceof Error && error.message.startsWith("Service saved")
-          ? error.message
-          : "Something went wrong. Please try again."
+        error instanceof Error && error.message ? error.message : "Something went wrong. Please try again."
       );
     } finally {
       setIsLoading(false);
@@ -881,6 +924,30 @@ export default function ServiceForm({ service }: { service?: EditableService }) 
               </p>
             </div>
 
+            {/* PAYMENT DEADLINE */}
+            <div className="space-y-3">
+              <Label htmlFor="paymentDue">Payment due</Label>
+              <div className="relative">
+                <select
+                  id="paymentDue"
+                  value={paymentDueDays}
+                  onChange={(e) => setPaymentDueDays(e.target.value)}
+                  className="h-11 w-full appearance-none rounded-md border border-input bg-transparent pl-3 pr-10 text-sm"
+                  style={{ WebkitAppearance: "none" }}
+                >
+                  {paymentOptions.map((d) => (
+                    <option key={d} value={String(d)}>
+                      {paymentDueOptionLabel(d)}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              </div>
+              <p className="text-xs text-muted-foreground">
+                When planners must pay you by. They see the exact date before sending a booking request.
+              </p>
+            </div>
+
             {/* Per-guest services already set guest numbers above */}
             {!isPerGuest && (
             <div className="space-y-3">
@@ -923,6 +990,84 @@ export default function ServiceForm({ service }: { service?: EditableService }) 
               </p>
             </div>
             )}
+          </CardContent>
+        </Card>
+
+        {/* Add-ons */}
+        <Card>
+          <CardHeader>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <CardTitle className="text-lg">Add-ons</CardTitle>
+                <CardDescription>
+                  Optional extras planners can add when booking, e.g. drone footage or a second
+                  photographer. The price is added on top of the service price.
+                </CardDescription>
+              </div>
+              <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs font-bold text-muted-foreground">
+                Optional
+              </span>
+            </div>
+          </CardHeader>
+
+          <CardContent className="space-y-3">
+            {addOns.length > 0 && (
+              <div className="hidden grid-cols-[1fr_140px_40px] gap-3 px-1 text-xs font-medium text-muted-foreground sm:grid">
+                <span>Add-on</span>
+                <span>Price (RM)</span>
+                <span />
+              </div>
+            )}
+
+            {addOns.map((a) => (
+              <div
+                key={a.id}
+                style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 120px) 40px", gap: 10, alignItems: "center" }}
+              >
+                <Input
+                  value={a.name}
+                  onChange={(e) => updateAddOn(a.id, "name", e.target.value)}
+                  placeholder="e.g. Drone footage"
+                  maxLength={80}
+                  className="h-11 min-w-0"
+                  aria-label="Add-on name"
+                />
+                <div className="relative" style={{ minWidth: 0 }}>
+                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+                    +RM
+                  </span>
+                  <Input
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    step="0.01"
+                    value={a.price}
+                    onChange={(e) => updateAddOn(a.id, "price", e.target.value)}
+                    placeholder="350"
+                    className="h-11 w-full min-w-0 pl-12"
+                    aria-label="Add-on price"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => removeAddOn(a.id)}
+                  aria-label={`Remove ${a.name || "add-on"}`}
+                  className="flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-red-600"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            ))}
+
+            {addOns.length < MAX_ADD_ONS && (
+              <Button type="button" variant="outline" onClick={addAddOn} className="h-11 w-full border-dashed">
+                <Plus className="mr-2 h-4 w-4" />
+                {addOns.length === 0 ? "Add an add-on" : "Add another"}
+              </Button>
+            )}
+            <p className="text-xs text-muted-foreground">
+              Changing a price later doesn&apos;t affect bookings already made.
+            </p>
           </CardContent>
         </Card>
 
@@ -1006,6 +1151,29 @@ export default function ServiceForm({ service }: { service?: EditableService }) 
               <p className="text-sm">
                 {limitsSummary.length > 0 ? limitsSummary.join(" · ") : "No limits"}
               </p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Payment: {paymentDueOptionLabel(Number(paymentDueDays) || 0).toLowerCase()}
+              </p>
+            </div>
+
+            <div className="border-t pt-4">
+              <p className="mb-2 text-xs font-medium uppercase text-muted-foreground">
+                Add-ons
+              </p>
+              {filledAddOns.length > 0 ? (
+                <ul className="space-y-1 text-sm">
+                  {filledAddOns.map((a) => (
+                    <li key={a.id} className="flex justify-between gap-3">
+                      <span className="truncate">{a.name || "Untitled"}</span>
+                      <span className="shrink-0 text-muted-foreground">
+                        +RM {Number(a.price || 0).toLocaleString()}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted-foreground">No add-ons</p>
+              )}
             </div>
 
             <div className="border-t pt-4">

@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { parseAddOns } from "@/lib/add-ons";
 import ServiceForm from "../../service-form";
 
 /**
@@ -33,6 +34,14 @@ export default async function EditServicePage({
       includedItems: true,
       minGuests: true,
       maxGuests: true,
+      // Order limits and how early to book
+      minOrder: true,
+      maxOrder: true,
+      leadTimeDays: true,
+      // How long before the event the planner must pay
+      paymentDueDays: true,
+      // Optional extras (stored as JSON)
+      addOns: true,
       // Oldest first = the order the vendor chose (first is the cover)
       images: { select: { url: true }, orderBy: { createdAt: "asc" } },
     },
@@ -43,7 +52,14 @@ export default async function EditServicePage({
   return (
     <div className="min-h-screen bg-background">
       <main className="mx-auto max-w-7xl px-4 pb-10 pt-6 sm:px-6 md:pt-10 lg:px-8">
-        <ServiceForm service={{ ...service, images: service.images.map((img) => img.url) }} />
+        <ServiceForm
+          service={{
+            ...service,
+            images: service.images.map((img) => img.url),
+            // Turn the stored JSON into a clean list for the form
+            addOns: parseAddOns(service.addOns),
+          }}
+        />
       </main>
     </div>
   );

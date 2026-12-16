@@ -2,6 +2,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { cleanAddOnsForSave } from "@/lib/add-ons";
 
 // Empty box ("") or null → null; otherwise a whole number ≥ 0
 const optionalCount = z.preprocess(
@@ -33,6 +34,8 @@ const serviceSchema = z
     maxOrder: optionalCount.optional(),
     // Must be booked at least this many days ahead (0 / empty = no minimum)
     leadTimeDays: optionalCount.optional(),
+    // Planner must pay this many days before the event (0 / empty = no deadline)
+    paymentDueDays: optionalCount.optional(),
   })
   .refine(
     (d) => d.minGuests == null || d.maxGuests == null || d.minGuests <= d.maxGuests,
@@ -91,6 +94,10 @@ export async function POST(req: Request) {
   try {
     const body = await req.json();
     const data = serviceSchema.parse(body);
+    const addOns = cleanAddOnsForSave(body?.addOns);
+    if ("error" in addOns) {
+      return NextResponse.json({ error: addOns.error }, { status: 400 });
+    }
 
     const service = await prisma.service.create({
       data: {
@@ -107,6 +114,8 @@ export async function POST(req: Request) {
         minOrder: data.minOrder ?? null,
         maxOrder: data.maxOrder ?? null,
         leadTimeDays: data.leadTimeDays || null,
+        paymentDueDays: data.paymentDueDays || null,
+        addOns: addOns.length ? addOns : undefined,
       },
     });
 

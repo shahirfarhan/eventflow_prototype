@@ -155,6 +155,10 @@ model Service {
   maxOrder     Int?
   leadTimeDays Int?   // must be booked at least this many days ahead
 
+  addOns   Json?   // [{ id, name, price }] — optional extras planners can pick
+  paymentDueDays Int?       // planner must pay this many days before the event (empty = no deadline)
+
+
   // Relationships
   packages          Package[]
   images            ServiceImage[]
@@ -244,7 +248,16 @@ model Booking {
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 
+  cancelledAt   DateTime?
+  cancelledBy   String?   // "VENDOR" or "ORGANIZER"
+  cancelReason  String?
+
+
   quantity     Int?   // number of units or days (fixed-price / per-day services)
+
+  addOns   Json?   // [{ id, name, price }] — the extras picked, saved as they were when booked
+
+  paymentDueAt   DateTime?  // the pay-by date for this booking, worked out when it's made
 
   paymentReceiptUrl   String?
   paymentSubmittedAt  DateTime?

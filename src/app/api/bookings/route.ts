@@ -3,7 +3,8 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { notifyVendorNewBooking } from "@/lib/notifications";
 import { notifyAdmin, preview } from "@/lib/admin-notify";
-import { checkBookingLimits } from "@/lib/service-limits";
+import { checkBookingLimits, paymentDueKey } from "@/lib/service-limits";
+import { parseAddOns } from "@/lib/add-ons";
 
 export async function POST(req: Request) {
   const session = await auth();
@@ -34,6 +35,7 @@ export async function POST(req: Request) {
       budgetMin,
       budgetMax,
       quantity,
+      addOnIds,
     } = body;
 
     if (!vendorId || !eventId || !date || !price) {
@@ -101,6 +103,8 @@ export async function POST(req: Request) {
               minOrder: true,
               maxOrder: true,
               leadTimeDays: true,
+              paymentDueDays: true,
+              addOns: true,
             },
           })
         : Promise.resolve(null),
@@ -146,6 +150,21 @@ export async function POST(req: Request) {
       }
     }
 
+    // Add-ons: only ones this service really offers, at the vendor's current prices
+    const wanted: string[] = Array.isArray(addOnIds) ? addOnIds.filter((x: unknown) => typeof x === "string") : [];
+    const offered = parseAddOns(service?.addOns);
+    const chosenAddOns = offered.filter((a) => wanted.includes(a.id));
+    if (wanted.length !== chosenAddOns.length) {
+      return NextResponse.json(
+        { error: "Some add-ons are no longer available. Please refresh the page and try again." },
+        { status: 400 },
+      );
+    }
+
+    // Pay-by date: the service's "payment due" days before the event (saved so it never shifts)
+    const dueKey = paymentDueKey(String(date).slice(0, 10), service?.paymentDueDays);
+    const paymentDueAt = dueKey ? new Date(`${dueKey}T23:59:00+08:00`) : null;
+
     const booking = await prisma.booking.create({
       data: {
         vendorId,
@@ -168,6 +187,9 @@ export async function POST(req: Request) {
         specialRequests: notes || null,
         notes: notes || null,
         quantity: qty,
+        paymentDueAt,
+        // Saved as they were when booked, so later price changes don't affect this booking
+        addOns: chosenAddOns.length ? (chosenAddOns as any) : undefined,
         status: "PENDING",
       },
     });

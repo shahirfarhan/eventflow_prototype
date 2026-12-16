@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { getDictionary, type Locale } from "@/lib/i18n";
 import { leadTimeLabel, orderRangeLabel, orderUnit } from "@/lib/service-limits";
+import { parseAddOns } from "@/lib/add-ons";
 
 import BookingChatDialog, {
   ChatContextService,
@@ -80,6 +81,7 @@ export default function VendorServices({ vendor, locale = "en" }: VendorServices
           const orderChip = orderRangeLabel(service, locale);
           const leadChip = leadTimeLabel(service.leadTimeDays, locale);
           const OrderIcon = orderUnit(service.pricingModel) === "guests" ? Users : null;
+          const serviceAddOns = parseAddOns(service.addOns);
 
           return (
             <Card key={service.id} className="min-w-0 overflow-hidden">
@@ -91,8 +93,7 @@ export default function VendorServices({ vendor, locale = "en" }: VendorServices
                     <ServiceTitle
                       name={service.name}
                       includedItems={service.includedItems}
-                      minGuests={service.minGuests}
-                      maxGuests={service.maxGuests}
+                      // Guest numbers are shown as a chip under the price, so not repeated here
                       labels={INCLUDED_LABELS[locale]}
                     >
                       <span className="text-sm text-muted-foreground">
@@ -150,6 +151,25 @@ export default function VendorServices({ vendor, locale = "en" }: VendorServices
                 <p className="whitespace-pre-line break-words text-sm leading-relaxed text-muted-foreground">
                   {service.description || t.noDescription}
                 </p>
+
+                {/* Optional extras planners can add when booking */}
+                {serviceAddOns.length > 0 && (
+                  <div className="min-w-0 rounded-xl border border-border p-3">
+                    <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      {locale === "ms" ? "Tambahan pilihan" : "Optional add-ons"}
+                    </p>
+                    <ul className="space-y-1.5 text-sm">
+                      {serviceAddOns.map((a) => (
+                        <li key={a.id} className="flex justify-between gap-3">
+                          <span className="min-w-0 break-words text-foreground">{a.name}</span>
+                          <span className="shrink-0 font-medium text-muted-foreground">
+                            +RM {a.price.toLocaleString("en-MY")}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
 
                 {service.images?.length > 0 && (
                   <div className="min-w-0">

@@ -12,6 +12,7 @@ import {
   CalendarDays,
   Check,
   CheckCircle2,
+  ChevronDown,
   Clock,
   Home,
   Info,
@@ -33,11 +34,13 @@ import {
   checkBookingLimits,
   earliestDateKey,
   leadTimeText,
+  paymentDueKey,
   orderRange,
   orderRangeLabel,
   orderUnit,
 } from "@/lib/service-limits";
 import MalaysiaPlaceAutocomplete from "@/components/address-autocomplete";
+import { parseAddOns } from "@/lib/add-ons";
 
 interface BookingFormProps {
   vendor: any;
@@ -92,6 +95,16 @@ function shortDate(d: string | Date | null | undefined) {
   const date = new Date(d);
   if (isNaN(date.getTime())) return null;
   return date.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+}
+
+/** "2027-04-29" in Malaysia time, so "today" is the same day wherever the server or phone is */
+const dayKeyMY = (d: string | Date) =>
+  new Date(d).toLocaleDateString("en-CA", { timeZone: "Asia/Kuala_Lumpur" });
+
+/** True if the event's date is before today: it can't be booked any more */
+function isPastEvent(ev: { date?: string | Date | null }) {
+  if (!ev?.date) return false;
+  return dayKeyMY(ev.date) < dayKeyMY(new Date());
 }
 
 /* Small pieces ------------------------------------------------------------ */
@@ -174,41 +187,71 @@ export default function BookingForm({ vendor, selectedService, userEvents }: Boo
   const range = orderRange(selectedService ?? {});
   const rangeText = orderRangeLabel(selectedService ?? {});
   const leadDays: number = Number(selectedService?.leadTimeDays) || 0;
+  // How long before the event this vendor wants to be paid (0 = no deadline)
+  const payDays: number = Number(selectedService?.paymentDueDays) || 0;
   // Fixed-price services with limits (e.g. 2–10 air coolers) and per-day services ask "how many?"
   const askQuantity = unit === "days" || (unit === "units" && (range.min != null || range.max != null));
   const [quantity, setQuantity] = useState<number | string>(() => (askQuantity ? range.min ?? 1 : ""));
   const qty = askQuantity && quantity !== "" && Number(quantity) > 0 ? Number(quantity) : null;
   const [notes, setNotes] = useState("");
+
+  /* ---------- What's included (set by the vendor on the service) ---------- */
+  const included: string[] = Array.isArray(selectedService?.includedItems)
+    ? selectedService.includedItems.filter((x: unknown) => typeof x === "string" && x.trim())
+    : [];
+  const [showIncluded, setShowIncluded] = useState(false);
+
+  /* ---------- Add-ons (optional extras set by the vendor) ---------- */
+  const addOns = parseAddOns(selectedService?.addOns);
+  const [addOnIds, setAddOnIds] = useState<string[]>([]);
+  const chosenAddOns = addOns.filter((a) => addOnIds.includes(a.id));
+  const addOnTotal = chosenAddOns.reduce((sum, a) => sum + a.price, 0);
+  const toggleAddOn = (id: string) =>
+    setAddOnIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
   const [reviewDate, setReviewDate] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const selectedEvent = userEvents.find((event) => event.id === selectedEventId);
+
+  // Upcoming events first (soonest first), past events after them, greyed out
+  const sortedEvents = [...userEvents].sort((a, b) => {
+    const pa = isPastEvent(a) ? 1 : 0;
+    const pb = isPastEvent(b) ? 1 : 0;
+    if (pa !== pb) return pa - pb;
+    const ta = new Date(a.date).getTime();
+    const tb = new Date(b.date).getTime();
+    return pa ? tb - ta : ta - tb; // past ones: most recent first
+  });
+  const upcomingCount = userEvents.filter((ev) => !isPastEvent(ev)).length;
 
   /* ---------- Price (updates live) ---------- */
   const basePrice = Number(selectedService?.basePrice ?? 0);
   const model: string = selectedService?.pricingModel ?? "FIXED";
   const hours = hoursBetween(startTime, endTime);
 
-  let totalAmount: number | null = null;
+  // Price of the service itself (add-ons are added below)
+  let serviceAmount: number | null = null;
   let priceNote = "";
   if (model === "PER_PAX") {
-    totalAmount = guests !== "" && Number(guests) > 0 ? basePrice * Number(guests) : null;
-    priceNote = totalAmount !== null ? `${rm(basePrice)} × ${Number(guests).toLocaleString()} guests` : "Add your guest count";
+    serviceAmount = guests !== "" && Number(guests) > 0 ? basePrice * Number(guests) : null;
+    priceNote = serviceAmount !== null ? `${rm(basePrice)} × ${Number(guests).toLocaleString()} guests` : "Add your guest count";
   } else if (model === "PER_HOUR") {
-    totalAmount = hours ? Math.round(basePrice * hours) : null;
+    serviceAmount = hours ? Math.round(basePrice * hours) : null;
     priceNote = hours ? `${rm(basePrice)} × ${hours % 1 ? hours.toFixed(1) : hours} hours` : "Add an end time";
   } else if (askQuantity) {
     // Units or days: price × how many
-    totalAmount = qty ? basePrice * qty : null;
+    serviceAmount = qty ? basePrice * qty : null;
     priceNote = qty
       ? `${rm(basePrice)} × ${qty} ${unit === "days" ? (qty === 1 ? "day" : "days") : qty === 1 ? "unit" : "units"}`
       : unit === "days"
         ? "Add the number of days"
         : "Add how many you need";
   } else {
-    totalAmount = basePrice;
+    serviceAmount = basePrice;
     priceNote = model === "CUSTOM" ? "Starting price, vendor will confirm" : model === "PER_DAY" ? "Per day" : "Fixed price";
   }
+  // Total = service + any add-ons picked (null until the service amount is known)
+  const totalAmount: number | null = serviceAmount !== null ? serviceAmount + addOnTotal : null;
   const shownTotal = totalAmount ?? basePrice;
 
   const applyEventToForm = (ev: any) => {
@@ -245,6 +288,9 @@ export default function BookingForm({ vendor, selectedService, userEvents }: Boo
 
     if (s === 0) {
       if (!selectedEventId) e.eventId = "Choose the event this booking is for";
+      else if (selectedEvent && isPastEvent(selectedEvent)) {
+        e.eventId = "This event has already passed. Choose an upcoming event or create a new one.";
+      }
     }
 
     if (s === 1) {
@@ -354,6 +400,7 @@ export default function BookingForm({ vendor, selectedService, userEvents }: Boo
       maxAge: isNaN(aMax as number) ? null : aMax,
       notes,
       quantity: qty,
+      addOnIds,
       price: totalAmount ?? selectedService?.basePrice,
     };
 
@@ -447,6 +494,42 @@ export default function BookingForm({ vendor, selectedService, userEvents }: Boo
         </div>
       </div>
 
+      {/* What's included: tap to open, visible on every step */}
+      {included.length > 0 && (
+        <div className="rounded-2xl border border-border bg-card" style={{ marginTop: -8, marginBottom: 20 }}>
+          <button
+            type="button"
+            onClick={() => setShowIncluded((v) => !v)}
+            aria-expanded={showIncluded}
+            className="flex w-full items-center justify-between gap-3 text-left"
+            style={{ padding: "12px 16px" }}
+          >
+            <span className="text-sm font-semibold text-foreground">
+              What&apos;s included
+              <span className="ml-1.5 font-normal text-muted-foreground">
+                · {included.length} {included.length === 1 ? "item" : "items"}
+              </span>
+            </span>
+            <ChevronDown
+              className="h-4 w-4 shrink-0 text-muted-foreground"
+              style={{ transition: "transform .2s ease", transform: showIncluded ? "rotate(180deg)" : "none" }}
+            />
+          </button>
+          {showIncluded && (
+            <ul className="border-t border-border" style={{ padding: "10px 16px 14px", display: "grid", gap: 8 }}>
+              {included.map((item) => (
+                <li key={item} className="flex items-start gap-2.5 text-sm text-foreground">
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
+                    <Check className="h-3 w-3" />
+                  </span>
+                  <span style={{ overflowWrap: "anywhere" }}>{item}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
       {/* ===== Progress ===== */}
       <div style={{ marginBottom: 20 }}>
         <div style={{ display: "grid", gridTemplateColumns: `repeat(${STEPS.length}, 1fr)`, gap: 6 }}>
@@ -486,8 +569,9 @@ export default function BookingForm({ vendor, selectedService, userEvents }: Boo
             Vendors won&apos;t see your event name.
           </p>
 
-          {userEvents.map((ev) => {
-            const active = ev.id === selectedEventId;
+          {sortedEvents.map((ev) => {
+            const past = isPastEvent(ev);
+            const active = ev.id === selectedEventId && !past;
             const meta = [
               shortDate(ev.date),
               ev.headcount ? `${Number(ev.headcount).toLocaleString()} guests` : null,
@@ -497,15 +581,23 @@ export default function BookingForm({ vendor, selectedService, userEvents }: Boo
                 key={ev.id}
                 type="button"
                 aria-pressed={active}
+                // Past events can't be booked: greyed out and not clickable
+                disabled={past}
+                aria-disabled={past}
                 onClick={() => {
+                  if (past) return;
                   setSelectedEventId(ev.id);
                   applyEventToForm(ev);
                   setErrors((e) => ({ ...e, eventId: "" }));
                 }}
                 className={`flex w-full items-start gap-3 rounded-2xl border bg-card text-left shadow-sm transition-colors ${
-                  active ? "border-primary ring-2 ring-primary/20" : "border-border hover:bg-accent/50"
+                  past
+                    ? "cursor-not-allowed border-border"
+                    : active
+                      ? "border-primary ring-2 ring-primary/20"
+                      : "border-border hover:bg-accent/50"
                 }`}
-                style={{ padding: 16 }}
+                style={{ padding: 16, ...(past ? { opacity: 0.5, filter: "grayscale(1)" } : {}) }}
               >
                 <span
                   className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
@@ -515,7 +607,14 @@ export default function BookingForm({ vendor, selectedService, userEvents }: Boo
                   {active ? <Check className="h-5 w-5" /> : <CalendarDays className="h-5 w-5" />}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold text-foreground">{ev.title}</span>
+                  <span className="flex items-center gap-2">
+                    <span className="block truncate font-semibold text-foreground">{ev.title}</span>
+                    {past && (
+                      <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
+                        Past event
+                      </span>
+                    )}
+                  </span>
                   {meta.length > 0 && (
                     <span className="mt-0.5 block text-sm text-muted-foreground">{meta.join(" · ")}</span>
                   )}
@@ -547,10 +646,14 @@ export default function BookingForm({ vendor, selectedService, userEvents }: Boo
             <ArrowUpRight className="h-4 w-4 text-muted-foreground" />
           </Link>
 
-          {userEvents.length === 0 && (
+          {upcomingCount === 0 && (
             <div className="flex gap-3 rounded-xl bg-muted/60 p-4 text-xs leading-relaxed text-muted-foreground">
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-              <p>You need at least one event to attach this booking to. Create one to continue.</p>
+              <p>
+                {userEvents.length === 0
+                  ? "You need at least one event to attach this booking to. Create one to continue."
+                  : "All your events have already passed. Create a new event to book this vendor."}
+              </p>
             </div>
           )}
           <FieldError msg={errors.eventId} />
@@ -794,6 +897,48 @@ export default function BookingForm({ vendor, selectedService, userEvents }: Boo
             </div>
           </Panel>
 
+          {/* ADD-ONS: optional extras, price updates as they're ticked */}
+          {addOns.length > 0 && (
+            <Panel>
+              <div className="flex items-center justify-between gap-3" style={{ marginBottom: 4 }}>
+                <p className="text-lg font-bold tracking-tight">Add-ons</p>
+                <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-muted-foreground">
+                  Optional
+                </span>
+              </div>
+              <div>
+                {addOns.map((a, i) => {
+                  const on = addOnIds.includes(a.id);
+                  return (
+                    <button
+                      key={a.id}
+                      type="button"
+                      role="checkbox"
+                      aria-checked={on}
+                      onClick={() => toggleAddOn(a.id)}
+                      className={`flex w-full items-center gap-3 text-left ${i > 0 ? "border-t border-border" : ""}`}
+                      style={{ padding: "14px 0" }}
+                    >
+                      <span
+                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border-2 transition-colors ${
+                          on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"
+                        }`}
+                      >
+                        {on && <Check className="h-4 w-4" />}
+                      </span>
+                      <span className="min-w-0 flex-1 font-medium text-foreground" style={{ overflowWrap: "anywhere" }}>
+                        {a.name}
+                      </span>
+                      <span className={`shrink-0 font-semibold ${on ? "text-foreground" : "text-muted-foreground"}`}>
+                        +{rm(a.price)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </Panel>
+          )}
+
           <Panel>
             <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 16 }}>
               <SectionLabel>Your budget (optional)</SectionLabel>
@@ -875,6 +1020,16 @@ export default function BookingForm({ vendor, selectedService, userEvents }: Boo
                   label: "Guests",
                   value: guests !== "" ? `${Number(guests).toLocaleString()} guests` : "Not set",
                 },
+                ...(chosenAddOns.length > 0
+                  ? [
+                      {
+                        step: 2,
+                        icon: Plus,
+                        label: "Add-ons",
+                        value: chosenAddOns.map((a) => a.name).join(", "),
+                      },
+                    ]
+                  : []),
                 ...(askQuantity
                   ? [
                       {
@@ -918,7 +1073,14 @@ export default function BookingForm({ vendor, selectedService, userEvents }: Boo
             <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 10 }}>
               <SectionLabel>Price</SectionLabel>
               <div className="flex justify-between gap-4 text-sm">
-                <span className="text-muted-foreground">{selectedService?.name}</span>
+                <span className="min-w-0 text-muted-foreground">
+                  {selectedService?.name}
+                  {included.length > 0 && (
+                    <span className="mt-0.5 block text-xs" style={{ overflowWrap: "anywhere" }}>
+                      Includes: {included.join(" · ")}
+                    </span>
+                  )}
+                </span>
                 <span className="font-medium">
                   {rm(basePrice)}
                   {PRICE_UNIT[model] ?? ""}
@@ -927,15 +1089,50 @@ export default function BookingForm({ vendor, selectedService, userEvents }: Boo
               {(model === "PER_PAX" || model === "PER_HOUR" || askQuantity) && (
                 <div className="flex justify-between gap-4 text-sm">
                   <span className="text-muted-foreground">{priceNote}</span>
-                  <span className="font-medium">{totalAmount !== null ? rm(totalAmount) : "—"}</span>
+                  <span className="font-medium">{serviceAmount !== null ? rm(serviceAmount) : "—"}</span>
                 </div>
               )}
+              {chosenAddOns.map((a) => (
+                <div key={a.id} className="flex justify-between gap-4 text-sm">
+                  <span className="text-muted-foreground">+ {a.name}</span>
+                  <span className="font-medium">{rm(a.price)}</span>
+                </div>
+              ))}
               <div className="flex items-baseline justify-between gap-4 border-t border-border pt-3">
                 <span className="font-semibold">Estimated total</span>
                 <span className="text-xl font-bold text-primary">{rm(shownTotal)}</span>
               </div>
             </div>
           </Panel>
+
+          {/* PAYMENT DEADLINE (set by the vendor on this service; not shown on the vendor page) */}
+          {payDays > 0 && (() => {
+            const dueKey = reviewDate ? paymentDueKey(reviewDate, payDays) : null;
+            const dueLabel = dueKey ? shortDate(`${dueKey}T12:00:00`) : null;
+            const todayKey = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kuala_Lumpur" });
+            const tight = dueKey === todayKey;
+            return (
+              <div
+                className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 text-amber-950"
+                style={{ padding: 16 }}
+              >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-amber-600">
+                  <CalendarDays className="h-5 w-5" />
+                </span>
+                <div className="min-w-0">
+                  <p className="font-semibold">
+                    {dueLabel ? `Payment due by ${dueLabel}` : `Payment due ${leadTimeText(payDays)} before the event`}
+                  </p>
+                  <p className="mt-0.5 text-sm leading-relaxed text-amber-900">
+                    {vendor.businessName} asks to be paid in full {leadTimeText(payDays)} before the event.
+                    {tight
+                      ? " Your event is close, so please pay as soon as they accept."
+                      : " You'll pay after they accept your request."}
+                  </p>
+                </div>
+              </div>
+            );
+          })()}
 
           <Panel>
             <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12 }}>
@@ -1000,7 +1197,7 @@ export default function BookingForm({ vendor, selectedService, userEvents }: Boo
         {/* Separate keys = separate buttons. Without them React reuses the same
             button and turns it into "submit" mid-click, so clicking Review sent the form. */}
         {isLast ? (
-          <Button key="submit" type="submit" className="h-11 shrink-0 px-4" disabled={isLoading || userEvents.length === 0}>
+          <Button key="submit" type="submit" className="h-11 shrink-0 px-4" disabled={isLoading || upcomingCount === 0}>
             {isLoading ? (
               "Sending..."
             ) : (
@@ -1012,7 +1209,7 @@ export default function BookingForm({ vendor, selectedService, userEvents }: Boo
             )}
           </Button>
         ) : (
-          <Button key="next" type="button" className="h-11 shrink-0 px-4" onClick={next} disabled={step === 0 && userEvents.length === 0}>
+          <Button key="next" type="button" className="h-11 shrink-0 px-4" onClick={next} disabled={step === 0 && upcomingCount === 0}>
             {step === STEPS.length - 2 ? "Review" : "Next"}
             <ArrowRight className="ml-1 h-4 w-4" />
           </Button>

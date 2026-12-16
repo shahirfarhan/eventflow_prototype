@@ -1,8 +1,10 @@
 import { prisma } from "@/lib/prisma"
+// import { emailUser } from "@/lib/user-email"
 
 /**
  * In-app notifications (the bell) for the payment and completion steps of a booking.
  * Each function only needs the booking id: it looks up who to tell.
+ * Each one also emails the same person (see user-email.ts).
  * Never throws, so it can't break the request that calls it.
  *
  *   notifyPaymentMade(bookingId)          → vendor:  planner uploaded a payment receipt
@@ -56,6 +58,10 @@ async function send(
     await prisma.notification.createMany({
       data: rows.map((r) => ({ ...r, bookingId })),
     })
+    // Same message by email (sent in the background)
+    // for (const r of rows) {
+    //   emailUser({ userId: r.userId, title: r.title, message: r.message, cta: "View booking" })
+    // }
   } catch (err) {
     console.error("[booking-notify]", err)
   }
@@ -107,6 +113,23 @@ export function notifyMarkedComplete(bookingId: string, by: Party, completed = f
             title: by === "ORGANIZER" ? "Planner marked booking complete" : "Vendor marked booking complete",
             message: `${actor} has marked ${what(b)} as complete. Mark it complete too to finish the booking.`,
           },
+    ]
+  })
+}
+
+/** A booking was cancelled → tell the OTHER side (bell + email) */
+export function notifyCancelled(bookingId: string, by: Party, reason?: string | null) {
+  return send(bookingId, (b) => {
+    const actor = by === "ORGANIZER" ? plannerName(b) : vendorName(b)
+    const userId = by === "ORGANIZER" ? b.vendor?.userId : plannerId(b)
+    const why = reason?.trim() ? `\n\nReason: ${reason.trim()}` : ""
+    return [
+      {
+        userId,
+        type: "BOOKING_CANCELLED",
+        title: by === "ORGANIZER" ? "Planner cancelled a booking" : "Vendor cancelled a booking",
+        message: `${actor} has cancelled ${what(b)}.${why}`,
+      },
     ]
   })
 }

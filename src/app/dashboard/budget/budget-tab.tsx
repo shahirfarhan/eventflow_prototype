@@ -99,13 +99,18 @@ export async function BudgetTab({
   const row = (name: string): Row => {
     let r = rows.get(name)
     if (!r) {
-      r = { name, planned: 0, booked: 0, paid: 0, vendors: [], ownExpense: false }
+      r = { name, planned: 0, booked: 0, paid: 0, vendors: [], ownExpense: false, chosen: false }
       rows.set(name, r)
     }
     return r
   }
 
-  for (const c of categories) row(c.name).planned = Number(c.planned)
+  // Categories the planner picked in "Edit budget" (even with no amount yet)
+  for (const c of categories) {
+    const r = row(c.name)
+    r.planned = Number(c.planned)
+    r.chosen = true
+  }
 
   for (const b of bookings) {
     if (!BOOKED.includes(b.status)) continue
@@ -142,7 +147,7 @@ export async function BudgetTab({
   const savedTotal = Number(event.budget ?? 0) || Number(event.budgetMax ?? 0) || 0
   const total = savedTotal || plannedSum
 
-  const plannedCats = rowList.filter((r) => r.planned > 0)
+  const plannedCats = rowList.filter((r) => r.chosen)
   const bookedCats = plannedCats.filter((r) => r.booked > 0)
 
   /* ---------- Payments due ---------- */
@@ -216,9 +221,8 @@ export async function BudgetTab({
       amount: Number(e.amount),
       receiptUrl: e.receiptUrl,
     })),
-    categoryOptions: Array.from(
-      new Set([...BUSINESS_TYPES, ...rowList.map((r) => r.name), t.other])
-    ),
+    // Only the app's categories (same list as vendor sign-up), plus "Other"
+    categoryOptions: Array.from(new Set<string>([...BUSINESS_TYPES, t.other])),
   }
 
   return <BudgetView data={data} locale={locale} />

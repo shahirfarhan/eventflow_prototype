@@ -185,3 +185,25 @@ export function checkBookingLimits(
   }
   return null
 }
+
+/* ---------- Payment deadline (how long before the event the planner must pay) ---------- */
+
+export const PAYMENT_DUE_OPTIONS = [0, 1, 3, 7, 14, 30, 60, 90] as const
+
+/** Option text in the service form's dropdown */
+export function paymentDueOptionLabel(days: number, lang: Lang = "en") {
+  if (!days) return lang === "ms" ? "Tiada tarikh akhir" : "No deadline"
+  return lang === "ms" ? `${leadTimeText(days, lang)} sebelum acara` : `${leadTimeText(days, lang)} before the event`
+}
+
+/**
+ * The pay-by day ("YYYY-MM-DD") for an event day and a number of days before it.
+ * If that day has already passed, it's today (pay as soon as the vendor accepts).
+ */
+export function paymentDueKey(eventDateKey: string, days: number | null | undefined, now = new Date()) {
+  if (!days || days <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(eventDateKey)) return null
+  const [y, m, d] = eventDateKey.split("-").map(Number)
+  const due = new Date(Date.UTC(y, m - 1, d - days)).toISOString().slice(0, 10)
+  const today = dateKey(now)
+  return due < today ? today : due
+}

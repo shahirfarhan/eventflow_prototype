@@ -6,8 +6,8 @@ export const authConfig = {
   },
   session: {
     strategy: "jwt",
-    maxAge: 2 * 60 * 60, // 2 hours, in seconds
-    updateAge: 5 * 60,   // while they're active, push the 2 hours forward (at most every 5 min)
+    maxAge: 24 * 60 * 60, // 24 hours, in seconds
+    updateAge: 5 * 60,   // while they're active, push the 24 hours forward (at most every 5 min)
   },
   callbacks: {
     authorized({ auth, request: { nextUrl } }) {

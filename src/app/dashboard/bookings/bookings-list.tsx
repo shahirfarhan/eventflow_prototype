@@ -27,6 +27,7 @@ import {
 import OpenChatButton from "./open-chat-button";
 import { PayDialog } from "./pay-dialog";
 import { ReviewDialog, Stars } from "./review-dialog";
+import { parseAddOns } from "@/lib/add-ons";
 import { cn } from "@/lib/utils";
 import {
   APP_TIME_ZONE,
@@ -67,6 +68,12 @@ interface Booking {
   paymentReceiptUrl?: string | null;
   paymentSubmittedAt?: string | Date | null;
   paymentVerifiedAt?: string | Date | null;
+  /** Cancellation: when, by whom ("VENDOR" / "ORGANIZER") and why */
+  cancelledAt?: string | Date | null;
+  cancelledBy?: string | null;
+  cancelReason?: string | null;
+  /** Optional extras the planner picked: [{ id, name, price }] */
+  addOns?: unknown;
   /** The planner's review of the vendor (null = not reviewed yet) */
   review?: { rating: number; comment: string | null } | null;
 
@@ -146,6 +153,28 @@ function tabFor(booking: Booking, today: string): Tab {
   return "past";
 }
 
+/**
+ * When a booking last changed: the latest of its timestamps
+ * (updatedAt if the table has it, otherwise completion / payment / cancel / created times).
+ */
+function lastActivity(b: Booking): number {
+  const x = b as Booking & { updatedAt?: string | Date | null };
+  const times = [
+    x.updatedAt,
+    b.cancelledAt,
+    b.vendorCompletedAt,
+    b.organizerCompletedAt,
+    b.paymentVerifiedAt,
+    b.paymentSubmittedAt,
+    b.organizerDisputedAt,
+    b.vendorProvidedAt,
+    b.createdAt,
+  ]
+    .map((t) => (t ? new Date(t).getTime() : NaN))
+    .filter((n) => !Number.isNaN(n));
+  return times.length ? Math.max(...times) : 0;
+}
+
 /* ================================================================
    MAIN
 ================================================================ */
@@ -173,6 +202,30 @@ export default function BookingsList({ bookings, userRole, events, locale = "en"
   const reviewOf = (b: Booking) => myReviews[b.id] ?? b.review ?? null;
   const canReview = !isVendor && !isAdmin;
 
+  /* ---------- Cancelling (vendor or planner, any time before completion) ---------- */
+  const [cancelForId, setCancelForId] = useState<string | null>(null);
+  const cancelFor = bookings.find((b) => b.id === cancelForId) ?? null;
+
+  const cancelBooking = async (bookingId: string, reason: string) => {
+    setProcessingId(bookingId);
+    try {
+      const res = await fetch(`/api/bookings/${bookingId}/cancel`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(json?.error || t.somethingWrong);
+      toast.success(t.bookingCancelled);
+      setCancelForId(null);
+      router.refresh();
+    } catch (e: any) {
+      toast.error(e?.message || t.somethingWrong);
+    } finally {
+      setProcessingId(null);
+    }
+  };
+
   // On opening the page, prompt once for a completed booking the planner hasn't reviewed
   useEffect(() => {
     if (!canReview) return;
@@ -199,7 +252,8 @@ export default function BookingsList({ bookings, userRole, events, locale = "en"
       new Date(a.date).getTime() - new Date(b.date).getTime();
     groups.requests.sort(byDate);
     groups.upcoming.sort(byDate);
-    groups.past.sort((a, b) => byDate(b, a));
+    // Past: most recently updated first (completed, cancelled, declined, paid…)
+    groups.past.sort((a, b) => lastActivity(b) - lastActivity(a) || byDate(b, a));
     return groups;
   }, [bookings, today]);
 
@@ -334,7 +388,16 @@ export default function BookingsList({ bookings, userRole, events, locale = "en"
   };
 
   /** Vendor checks the planner's receipt: verify → PAID, reject → back to unpaid */
-  const reviewPayment = async (bookingId: string, action: "verify" | "reject") => {
+  // Booking whose payment the vendor is about to verify (shows the confirm pop-up)
+  const [verifyForId, setVerifyForId] = useState<string | null>(null);
+  const verifyFor = bookings.find((b) => b.id === verifyForId) ?? null;
+
+  const reviewPayment = async (bookingId: string, action: "verify" | "reject", confirmed = false) => {
+    // Verify: ask first in a pop-up (it can't be undone)
+    if (action === "verify" && !confirmed) {
+      setVerifyForId(bookingId);
+      return;
+    }
     if (
       action === "reject" &&
       !confirm(t.confirmNotReceived)
@@ -351,6 +414,7 @@ export default function BookingsList({ bookings, userRole, events, locale = "en"
       const json = await res.json().catch(() => null);
       if (!res.ok) throw new Error(json?.error || t.couldNotUpdatePayment);
       toast.success(action === "verify" ? t.paymentVerified : t.paymentNotReceived);
+      setVerifyForId(null);
       router.refresh();
     } catch (e: any) {
       toast.error(e?.message || t.somethingWrong);
@@ -551,6 +615,7 @@ export default function BookingsList({ bookings, userRole, events, locale = "en"
                 review={reviewOf(b)}
                 canReview={canReview}
                 onReview={setReviewForId}
+                onCancel={setCancelForId}
                       />
                     </div>
                   )}
@@ -586,10 +651,35 @@ export default function BookingsList({ bookings, userRole, events, locale = "en"
                 review={reviewOf(selected)}
                 canReview={canReview}
                 onReview={setReviewForId}
+                onCancel={setCancelForId}
               />
             )}
           </div>
         </div>
+      )}
+
+      {verifyFor && (
+        <VerifyPaymentDialog
+          t={t}
+          amount={formatRM(verifyFor.price)}
+          plannerName={plannerName(verifyFor, t.planner)}
+          receiptUrl={verifyFor.paymentReceiptUrl ?? null}
+          busy={processingId === verifyFor.id}
+          onClose={() => setVerifyForId(null)}
+          onConfirm={() => reviewPayment(verifyFor.id, "verify", true)}
+        />
+      )}
+
+      {cancelFor && (
+        <CancelDialog
+          t={t}
+          isVendor={isVendor}
+          otherName={isVendor ? plannerName(cancelFor, t.planner) : cancelFor.vendor?.businessName ?? t.theVendor}
+          paid={cancelFor.status === "PAID" || cancelFor.status === "PAYMENT_PENDING"}
+          busy={processingId === cancelFor.id}
+          onClose={() => setCancelForId(null)}
+          onConfirm={(reason) => cancelBooking(cancelFor.id, reason)}
+        />
       )}
 
       {reviewFor && (
@@ -650,6 +740,7 @@ function BookingDetail({
   review,
   canReview = false,
   onReview,
+  onCancel,
 }: {
   t: BookingsText;
   locale: Locale;
@@ -671,6 +762,7 @@ function BookingDetail({
   review?: { rating: number; comment: string | null } | null;
   canReview?: boolean;
   onReview?: (id: string) => void;
+  onCancel?: (id: string) => void;
 }) {
   const name = getBookingName(booking, t.untitledBooking);
   const planner = plannerName(booking, t.planner);
@@ -680,6 +772,10 @@ function BookingDetail({
   const live = ACTIVE_STATUSES.includes(booking.status);
   const awaitingVerification = booking.status === "PAYMENT_PENDING";
   const [payOpen, setPayOpen] = useState(false);
+
+  /* ---------- Cancelling ---------- */
+  const canCancel =
+    ["PENDING", "ACCEPTED", "PAYMENT_PENDING", "PAID"].includes(booking.status) && !(isVendor && isPending);
 
   /* ---------- Mutual completion (only once paid) ---------- */
   const isPaid = booking.status === "PAID";
@@ -714,6 +810,15 @@ function BookingDetail({
     booking.venueAccess === "PUBLIC" ? t.public : null,
   ].filter(Boolean);
   if (setting.length > 0) cells.push({ label: t.setting, value: setting.join(" · ") });
+
+  // Add-ons the planner picked (already included in the price above)
+  const pickedAddOns = parseAddOns(booking.addOns);
+  if (pickedAddOns.length > 0) {
+    cells.push({
+      label: locale === "ms" ? "Tambahan" : "Add-ons",
+      value: pickedAddOns.map((a) => `${a.name} (+${formatRM(a.price)})`).join(", "),
+    });
+  }
 
   if (booking.budgetMin !== null || booking.budgetMax !== null) {
     cells.push({
@@ -969,6 +1074,28 @@ function BookingDetail({
         )
       )}
 
+      {/* Cancelled: who cancelled and why */}
+      {booking.status === "CANCELLED" && booking.cancelledBy && (
+        <div className="mt-4 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm leading-relaxed text-red-900 sm:mt-5 sm:p-4">
+          <Ban className="mt-0.5 h-5 w-5 shrink-0" />
+          <div className="min-w-0">
+            <p className="font-semibold">
+              {(booking.cancelledBy === "VENDOR") === isVendor
+                ? t.cancelledByYou
+                : t.cancelledByOther(
+                    booking.cancelledBy === "VENDOR" ? booking.vendor?.businessName ?? t.theVendor : planner,
+                  )}
+              {booking.cancelledAt ? ` · ${format(new Date(booking.cancelledAt), "d MMM yyyy", dfLocale)}` : ""}
+            </p>
+            {booking.cancelReason && (
+              <p className="mt-0.5" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+                {t.cancelReasonShown}: {booking.cancelReason}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Completion: who has confirmed so far */}
       {isPaid && !readOnly && (myCompleted || otherCompleted) && (
         <div className="mt-4 flex items-start gap-3 rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm leading-relaxed text-sky-900 sm:mt-5 sm:p-4">
@@ -1030,16 +1157,16 @@ function BookingDetail({
             </>
           )}
 
-          {/* Organizer → Cancel */}
-          {!isVendor && isPending && (
+          {/* Vendor or planner → Cancel (any time before completion; vendors decline pending requests instead) */}
+          {canCancel && (
             <button
               type="button"
               className={cn(buttonSecondary, "text-red-700")}
-              onClick={() => onStatus(booking.id, "CANCELLED")}
+              onClick={() => onCancel?.(booking.id)}
               disabled={busy}
             >
               <Ban className="h-4 w-4" />
-              {t.cancelRequest}
+              {isPending ? t.cancelRequest : t.cancelBooking}
             </button>
           )}
 
@@ -1148,5 +1275,189 @@ function BookingDetail({
         />
       )}
     </article>
+  );
+}
+
+
+/* ================================================================
+   CANCEL DIALOG (vendor or planner)
+================================================================ */
+
+function CancelDialog({
+  t,
+  isVendor,
+  otherName,
+  paid,
+  busy,
+  onClose,
+  onConfirm,
+}: {
+  t: BookingsText;
+  isVendor: boolean;
+  otherName: string;
+  paid: boolean;
+  busy: boolean;
+  onClose: () => void;
+  onConfirm: (reason: string) => void;
+}) {
+  const [reason, setReason] = useState("");
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !busy && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [busy, onClose]);
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="cancel-title"
+      onClick={() => !busy && onClose()}
+      style={{
+        position: "fixed",
+        inset: 0,
+        zIndex: 100,
+        background: "rgba(0,0,0,0.45)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: 16,
+      }}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-card text-foreground shadow-xl"
+        style={{ width: "100%", maxWidth: 440, borderRadius: 20, padding: 24 }}
+      >
+        <h2 id="cancel-title" className="text-xl font-bold tracking-tight">
+          {t.cancelTitle}
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">{t.cancelDesc(otherName)}</p>
+
+        {paid && (
+          <div className="mt-4 flex gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{isVendor ? t.cancelPaidVendor : t.cancelPaidPlanner}</span>
+          </div>
+        )}
+
+        <label htmlFor="cancel-reason" className="mt-4 block text-sm font-semibold">
+          {t.cancelReasonLabel}
+        </label>
+        <textarea
+          id="cancel-reason"
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          maxLength={500}
+          rows={3}
+          placeholder={t.cancelReasonPh}
+          className="mt-1.5 border border-input bg-transparent text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+          style={{ width: "100%", borderRadius: 12, padding: "10px 12px", resize: "vertical", boxSizing: "border-box" }}
+        />
+
+        <div style={{ marginTop: 16, display: "flex", gap: 10, justifyContent: "flex-end", flexWrap: "wrap" }}>
+          <button type="button" className={buttonSecondary} onClick={onClose} disabled={busy}>
+            {t.keepBooking}
+          </button>
+          <button
+            type="button"
+            className={cn(buttonPrimary, "bg-red-600 text-white hover:bg-red-700")}
+            onClick={() => onConfirm(reason)}
+            disabled={busy}
+          >
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Ban className="h-4 w-4" />}
+            {t.confirmCancel}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+/* ================================================================
+   VERIFY PAYMENT DIALOG (vendor)
+================================================================ */
+
+function VerifyPaymentDialog({
+  t,
+  amount,
+  plannerName,
+  receiptUrl,
+  busy,
+  onClose,
+  onConfirm,
+}: {
+  t: BookingsText;
+  amount: string;
+  plannerName: string;
+  receiptUrl: string | null;
+  busy: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !busy && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [busy, onClose]);
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="verify-title"
+      onClick={() => !busy && onClose()}
+      style={{
+        position: "fixed",
+        inset: 0,
+        zIndex: 100,
+        background: "rgba(0,0,0,0.45)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: 16,
+      }}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-card text-foreground shadow-xl"
+        style={{ width: "100%", maxWidth: 440, borderRadius: 20, padding: 24 }}
+      >
+        <span className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
+          <ShieldCheck className="h-5 w-5" />
+        </span>
+        <h2 id="verify-title" className="mt-3 text-xl font-bold tracking-tight">
+          {t.verifyTitle}
+        </h2>
+        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{t.verifyDesc(amount, plannerName)}</p>
+
+        <div className="mt-4 rounded-xl border border-border bg-muted/40 p-3 text-sm leading-relaxed">
+          {t.verifyCheck}
+          {receiptUrl && (
+            <a
+              href={receiptUrl}
+              target="_blank"
+              rel="noopener"
+              className="mt-2 inline-flex items-center gap-1.5 font-semibold text-foreground underline underline-offset-4"
+            >
+              <Receipt className="h-4 w-4" />
+              {t.verifyOpenReceipt}
+            </a>
+          )}
+        </div>
+
+        <div style={{ marginTop: 18, display: "flex", gap: 10, justifyContent: "flex-end", flexWrap: "wrap" }}>
+          <button type="button" className={buttonSecondary} onClick={onClose} disabled={busy}>
+            {t.verifyNotYet}
+          </button>
+          <button type="button" className={buttonPrimary} onClick={onConfirm} disabled={busy}>
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+            {t.verifyConfirm}
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }

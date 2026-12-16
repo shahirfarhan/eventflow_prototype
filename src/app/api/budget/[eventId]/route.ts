@@ -43,12 +43,11 @@ export async function PUT(req: Request, { params }: { params: Promise<{ eventId:
       // 0 = "not set" (the event page already hides a budget of 0)
       data: { budget: total === null ? 0 : Math.round(total) },
     }),
-    // Categories set to 0 are removed; the rest are created or updated
+    // Categories the planner removed are deleted; the picked ones are kept (even at RM 0)
     prisma.budgetCategory.deleteMany({
-      where: { eventId, name: { notIn: [...categories].filter(([, p]) => p > 0).map(([n]) => n) } },
+      where: { eventId, name: { notIn: [...categories.keys()] } },
     }),
     ...[...categories]
-      .filter(([, planned]) => planned > 0)
       .map(([name, planned], i) =>
         prisma.budgetCategory.upsert({
           where: { eventId_name: { eventId, name } },

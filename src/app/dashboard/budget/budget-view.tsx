@@ -39,6 +39,8 @@ export type BudgetData = {
     paid: number
     vendors: string[]
     ownExpense: boolean
+    /** Picked by the planner in "Edit budget" */
+    chosen: boolean
   }[]
   due: { id: string; name: string; vendor: string; amount: number; date: string | null; waiting: boolean }[]
   nextPayment: { amount: number; count: number } | null
@@ -55,6 +57,10 @@ export type BudgetData = {
 }
 
 const rm = (v: number) => `RM ${Math.round(v).toLocaleString("en-MY")}`
+
+/** "42%" of a whole (null when there's nothing to compare against) */
+const pct = (part: number, whole: number) =>
+  whole > 0 ? `${Math.round((part / whole) * 100).toLocaleString("en-MY")}%` : null
 
 const card = "rounded-2xl border border-border bg-card shadow-sm"
 const btnPrimary =
@@ -156,10 +162,19 @@ export default function BudgetView({ data, locale = "en" }: { data: BudgetData; 
                 </button>
               )}
               {total > 0 && (
-                <p className="text-sm text-white/80">
-                  <span className="font-bold text-white">{rm(Math.abs(left))}</span>{" "}
-                  {left >= 0 ? t.leftToSpend : t.overBudget}
-                </p>
+                <div className="text-right">
+                  {/* How much of the budget is used (booked + paid) */}
+                  <p
+                    className={`text-3xl font-extrabold tracking-tight ${booked > total ? "text-red-400" : "text-white"}`}
+                  >
+                    {pct(booked, total)}
+                    <span className="ml-1.5 text-sm font-medium text-white/70">{t.used}</span>
+                  </p>
+                  <p className="text-sm text-white/80">
+                    <span className="font-bold text-white">{rm(Math.abs(left))}</span>{" "}
+                    {left >= 0 ? t.leftToSpend : t.overBudget}
+                  </p>
+                </div>
               )}
             </div>
 
@@ -169,9 +184,21 @@ export default function BudgetView({ data, locale = "en" }: { data: BudgetData; 
             </div>
 
             <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-white/85">
-              <Legend color="bg-emerald-400" label={t.paid} value={rm(paid)} />
-              <Legend color="bg-amber-400" label={t.bookedNotPaid} value={rm(bookedNotPaid)} />
-              {total > 0 && <Legend color="bg-white/30" label={t.left} value={rm(Math.max(0, left))} />}
+              <Legend color="bg-emerald-400" label={t.paid} value={rm(paid)} share={pct(paid, total)} />
+              <Legend
+                color="bg-amber-400"
+                label={t.bookedNotPaid}
+                value={rm(bookedNotPaid)}
+                share={pct(bookedNotPaid, total)}
+              />
+              {total > 0 && (
+                <Legend
+                  color="bg-white/30"
+                  label={t.left}
+                  value={rm(Math.max(0, left))}
+                  share={pct(Math.max(0, left), total)}
+                />
+              )}
             </div>
           </div>
 
@@ -362,11 +389,22 @@ type T = ReturnType<typeof getDictionary>["budget"]
    PIECES
 ================================================================ */
 
-function Legend({ color, label, value }: { color: string; label: string; value: string }) {
+function Legend({
+  color,
+  label,
+  value,
+  share,
+}: {
+  color: string
+  label: string
+  value: string
+  share?: string | null
+}) {
   return (
     <span className="inline-flex items-center gap-2">
       <span className={`h-2.5 w-2.5 rounded-full ${color}`} />
       {label} {value}
+      {share && <span className="text-white/55">({share})</span>}
     </span>
   )
 }
@@ -410,14 +448,25 @@ function CategoryRow({ row: r, t }: { row: BudgetData["rows"][number]; t: T }) {
   } else if (r.booked > r.planned) {
     bar = 100
     barColor = "bg-red-500"
-    status = <span className="font-semibold text-red-600">{t.over(rm(r.booked - r.planned))}</span>
+    status = (
+      <span className="font-semibold text-red-600">
+        {t.over(rm(r.booked - r.planned))}
+        <span className="font-medium text-red-500"> · {pct(r.booked, r.planned)} {t.used}</span>
+      </span>
+    )
   } else {
     bar = (r.booked / r.planned) * 100
     status =
       r.booked === r.planned ? (
-        <span className="font-semibold text-emerald-700">{t.onBudget}</span>
+        <span className="font-semibold text-emerald-700">
+          {t.onBudget}
+          <span className="font-medium text-muted-foreground"> · 100% {t.used}</span>
+        </span>
       ) : (
-        <span className="font-semibold text-emerald-700">{t.spare(rm(r.planned - r.booked))}</span>
+        <span className="font-semibold text-emerald-700">
+          {t.spare(rm(r.planned - r.booked))}
+          <span className="font-medium text-muted-foreground"> · {pct(r.booked, r.planned)} {t.used}</span>
+        </span>
       )
   }
 
@@ -573,17 +622,25 @@ function EditBudgetDialog({
   onSaved: () => void
 }) {
   const [total, setTotal] = useState(data.hasSavedTotal ? String(Math.round(data.total)) : "")
-  const [planned, setPlanned] = useState<Record<string, string>>(() =>
-    Object.fromEntries(
-      data.categoryOptions.map((c) => {
-        const r = data.rows.find((x) => x.name === c)
-        return [c, r && r.planned > 0 ? String(r.planned) : ""]
-      })
-    )
+  // The categories the planner has picked for this event, in their order
+  const [picked, setPicked] = useState<{ name: string; planned: string }[]>(() =>
+    data.rows
+      .filter((r) => r.chosen)
+      .map((r) => ({ name: r.name, planned: r.planned > 0 ? String(r.planned) : "" }))
   )
   const [saving, setSaving] = useState(false)
 
-  const sum = Object.values(planned).reduce((s, v) => s + (Number(v) || 0), 0)
+  // Only the app's categories, minus the ones already picked
+  const available = data.categoryOptions.filter((c) => !picked.some((p) => p.name === c))
+  const addCategory = (name: string) => {
+    if (!name || picked.some((p) => p.name === name)) return
+    setPicked((list) => [...list, { name, planned: "" }])
+  }
+  const removeCategory = (name: string) => setPicked((list) => list.filter((p) => p.name !== name))
+  const setAmount = (name: string, v: string) =>
+    setPicked((list) => list.map((p) => (p.name === name ? { ...p, planned: v } : p)))
+
+  const sum = picked.reduce((s, p) => s + (Number(p.planned) || 0), 0)
   const totalNum = Number(total) || 0
 
   const save = async () => {
@@ -594,7 +651,8 @@ function EditBudgetDialog({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           total: total === "" ? null : Number(total),
-          categories: Object.entries(planned).map(([name, v]) => ({ name, planned: Number(v) || 0 })),
+          // Only the picked categories are kept; anything removed is deleted
+          categories: picked.map((p) => ({ name: p.name, planned: Number(p.planned) || 0 })),
         }),
       })
       const json = await res.json().catch(() => null)
@@ -642,15 +700,62 @@ function EditBudgetDialog({
       <p className="mt-0.5 text-xs text-muted-foreground">{t.perCategoryHint}</p>
 
       <div className="mt-3" style={{ display: "grid", gap: 10 }}>
-        {data.categoryOptions.map((c) => (
+        {picked.length === 0 && (
+          <p className="rounded-xl border border-dashed border-border p-4 text-center text-sm text-muted-foreground">
+            {t.noCategoriesPicked}
+          </p>
+        )}
+
+        {picked.map((p) => (
           <div
-            key={c}
-            style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 150px)", alignItems: "center", gap: 12 }}
+            key={p.name}
+            style={{
+              display: "grid",
+              gridTemplateColumns: "minmax(0, 1fr) minmax(0, 150px) 36px",
+              alignItems: "center",
+              gap: 10,
+            }}
           >
-            <span className="truncate text-sm">{c}</span>
-            <MoneyInput value={planned[c] ?? ""} onChange={(v) => setPlanned((p) => ({ ...p, [c]: v }))} />
+            <span className="truncate text-sm">{p.name}</span>
+            <MoneyInput value={p.planned} onChange={(v) => setAmount(p.name, v)} />
+            <button
+              type="button"
+              onClick={() => removeCategory(p.name)}
+              aria-label={`${t.removeCategory} ${p.name}`}
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-red-600"
+            >
+              <X className="h-4 w-4" />
+            </button>
           </div>
         ))}
+
+        {/* Add one of the app's categories */}
+        {available.length > 0 && (
+          <div className="relative" style={{ minWidth: 0 }}>
+            <Plus
+              className="pointer-events-none absolute text-muted-foreground"
+              style={{ left: 12, top: "50%", transform: "translateY(-50%)", width: 16, height: 16 }}
+            />
+            <select
+              value=""
+              onChange={(e) => addCategory(e.target.value)}
+              aria-label={t.addCategory}
+              className="h-11 w-full rounded-lg border border-dashed border-border bg-transparent text-sm font-medium text-foreground"
+              style={{ appearance: "none", WebkitAppearance: "none", paddingLeft: 36, paddingRight: 32, cursor: "pointer" }}
+            >
+              <option value="">{t.addCategory}</option>
+              {available.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              className="pointer-events-none absolute text-muted-foreground"
+              style={{ right: 10, top: "50%", transform: "translateY(-50%)", width: 16, height: 16 }}
+            />
+          </div>
+        )}
       </div>
     </Modal>
   )
