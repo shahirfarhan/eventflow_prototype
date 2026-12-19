@@ -50,32 +50,36 @@ export default async function VendorsPage({
     where.category = category;
   }
 
-  if (q && q.trim().length > 0) {
+    if (q && q.trim().length > 0) {
     const term = q.trim();
+
+    // "What's included" is a list, which Prisma can't partly match ("drone" → "Drone footage"),
+    // so find those vendors with a small SQL query first. ILIKE = ignores upper/lower case.
+    const like = `%${term.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+    const includedMatches = await prisma.$queryRaw<{ vendorId: string }[]>`
+      SELECT DISTINCT "vendorId"
+      FROM "Service"
+      WHERE array_to_string("includedItems", ' ') ILIKE ${like}
+    `;
+    const includedVendorIds = includedMatches.map((r) => r.vendorId);
+
     where.OR = [
+      { businessName: { contains: term, mode: "insensitive" } },
+      { category: { contains: term, mode: "insensitive" } },
+      { occasions: { contains: term, mode: "insensitive" } },
       {
-        businessName: {
-          contains: q,
-          mode: "insensitive",
-        },
-      },
-      {
-        category: {
-          contains: q,
-          mode: "insensitive",
-        },
-      },
-      {
-        occasions: {
-          contains: q,
-          mode: "insensitive",
-        },
-      },
-            {
         services: {
-          some: { name: { contains: term, mode: "insensitive" } },
+          some: {
+            OR: [
+              { name: { contains: term, mode: "insensitive" } },
+              // NEW: the service description
+              { description: { contains: term, mode: "insensitive" } },
+            ],
+          },
         },
       },
+      // NEW: anything in a service's "What's included" list
+      ...(includedVendorIds.length ? [{ id: { in: includedVendorIds } }] : []),
     ];
   }
 
