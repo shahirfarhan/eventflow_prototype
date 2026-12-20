@@ -47,6 +47,44 @@ export function orderRange(s: ServiceLimits): { min: number | null; max: number 
   return { min: pos(s.minOrder), max: pos(s.maxOrder) }
 }
 
+/* ---------- Guest capacity (services NOT charged per guest) ---------- */
+
+/**
+ * How many guests the vendor can handle, for services charged per hour / day / unit.
+ * (Per-guest services use minGuests/maxGuests as their order limit instead.)
+ */
+export function guestCapacity(s: ServiceLimits): { min: number | null; max: number | null } {
+  const pos = (v: number | null | undefined) => (v != null && v > 0 ? v : null)
+  if (s.pricingModel === "PER_PAX") return { min: null, max: null }
+  return { min: pos(s.minGuests), max: pos(s.maxGuests) }
+}
+
+/** "50–300 guests" · "Min 50 guests" · "Up to 300 guests" (null if no capacity set) */
+export function guestCapacityLabel(s: ServiceLimits, lang: "en" | "ms" = "en"): string | null {
+  const { min, max } = guestCapacity(s)
+  if (min == null && max == null) return null
+  const n = (v: number) => v.toLocaleString("en-MY")
+  const word = lang === "ms" ? "tetamu" : "guests"
+  if (min != null && max != null) return min === max ? `${n(min)} ${word}` : `${n(min)}–${n(max)} ${word}`
+  if (min != null) return `Min ${n(min)} ${word}`
+  return lang === "ms" ? `Sehingga ${n(max!)} ${word}` : `Up to ${n(max!)} ${word}`
+}
+
+/** Error message if the guest count is outside the vendor's capacity, else null */
+export function checkGuestCapacity(
+  s: ServiceLimits,
+  guests: number | null | undefined,
+  lang: "en" | "ms" = "en",
+): string | null {
+  const { min, max } = guestCapacity(s)
+  if (guests == null || guests <= 0 || (min == null && max == null)) return null
+  if ((min != null && guests < min) || (max != null && guests > max)) {
+    const label = guestCapacityLabel(s, lang)
+    return lang === "ms" ? `Vendor ini boleh melayan ${label}.` : `This vendor can serve ${label}.`
+  }
+  return null
+}
+
 /* ---------- Lead time ---------- */
 
 export const LEAD_TIME_OPTIONS = [0, 1, 2, 3, 7, 14, 30, 60, 90] as const
@@ -152,6 +190,10 @@ export function checkBookingLimits(
         : `This vendor needs to be booked at least ${leadTimeText(s.leadTimeDays, lang)} ahead.`
     }
   }
+
+  // How many guests the vendor can handle (hourly / daily / fixed services)
+  const capacityError = checkGuestCapacity(s, b.guests, lang)
+  if (capacityError) return capacityError
 
   // How much
   const unit = orderUnit(s.pricingModel)

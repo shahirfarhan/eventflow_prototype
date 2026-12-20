@@ -33,8 +33,12 @@ import {
   paymentDueOptionLabel,
   orderRangeLabel,
   orderUnit,
+  guestCapacityLabel,
 } from "@/lib/service-limits";
 import { MAX_ADD_ONS, newAddOnId, type AddOn } from "@/lib/add-ons";
+import { DEPOSIT_DUE_OPTIONS, DEPOSIT_PERCENT_OPTIONS } from "@/lib/deposit";
+import { apiFetch, errorMessage } from "@/lib/api-fetch";
+import { useOnce } from "@/lib/use-once";
 
 const EVENT_CATEGORIES = [
   "Wedding",
@@ -87,12 +91,7 @@ async function uploadImage(file: File) {
   }
   const form = new FormData();
   form.append("file", file);
-  const res = await fetch("/api/upload", { method: "POST", body: form });
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new Error(text || "Failed to upload image");
-  }
-  const json = await res.json();
+  const json = await apiFetch("/api/upload", { method: "POST", body: form, timeoutMs: 60000 });
   if (!json?.url) throw new Error("Upload succeeded but no URL returned");
   return json.url as string;
 }
@@ -116,6 +115,9 @@ export type EditableService = {
   leadTimeDays?: number | null;
   /** Planner must pay this many days before the event */
   paymentDueDays?: number | null;
+  /** Deposit: % of the total, due within N days of accepting (empty = no deposit) */
+  depositPercent?: number | null;
+  depositDueDays?: number | null;
   /** Optional extras planners can add, e.g. "Drone footage" +RM 350 */
   addOns?: AddOn[] | null;
   /** Photo URLs in order; the first one is the cover */
@@ -127,6 +129,7 @@ export default function ServiceForm({ service }: { service?: EditableService }) 
   const isEditing = Boolean(service);
 
   const [isLoading, setIsLoading] = useState(false);
+  const once = useOnce();
 
   // Everything starts from the saved values when editing, or empty when creating
   const [name, setName] = useState(service?.name ?? "");
@@ -156,6 +159,10 @@ export default function ServiceForm({ service }: { service?: EditableService }) 
   const [maxGuests, setMaxGuests] = useState(
     service?.maxGuests != null ? String(service.maxGuests) : ""
   );
+  // Guest capacity is optional for hourly / daily / fixed services
+  const [capacityOn, setCapacityOn] = useState(
+    service?.pricingModel !== "PER_PAX" && (service?.minGuests != null || service?.maxGuests != null)
+  );
 
   /* ---------- Order limits ---------- */
   const [minOrder, setMinOrder] = useState(
@@ -167,6 +174,18 @@ export default function ServiceForm({ service }: { service?: EditableService }) 
   const [leadTimeDays, setLeadTimeDays] = useState(String(service?.leadTimeDays ?? 0));
   // Payment deadline: how long before the event planners must pay (shown on the booking form only)
   const [paymentDueDays, setPaymentDueDays] = useState(String(service?.paymentDueDays ?? 0));
+  // Deposit (optional): part of the price up front, soon after the vendor accepts
+  const [depositOn, setDepositOn] = useState(Boolean(service?.depositPercent));
+  const [depositPercent, setDepositPercent] = useState(String(service?.depositPercent || 10));
+  const [depositDueDays, setDepositDueDays] = useState(String(service?.depositDueDays || 3));
+  const depositPercentOptions: number[] = Array.from(
+    new Set<number>([...DEPOSIT_PERCENT_OPTIONS, Number(depositPercent) || 10])
+  ).sort((a, b) => a - b);
+  const depositDueOptions: number[] = Array.from(
+    new Set<number>([...DEPOSIT_DUE_OPTIONS, Number(depositDueDays) || 3])
+  ).sort((a, b) => a - b);
+  const examplePrice = Number(basePrice) || 0;
+
   const paymentOptions: number[] = Array.from(
     new Set<number>([...PAYMENT_DUE_OPTIONS, Number(paymentDueDays) || 0])
   ).sort((a, b) => a - b);
@@ -198,6 +217,14 @@ export default function ServiceForm({ service }: { service?: EditableService }) 
       minOrder: minOrder ? Number(minOrder) : null,
       maxOrder: maxOrder ? Number(maxOrder) : null,
     }),
+    // Optional guest limit (hourly / daily / fixed services)
+    capacityOn
+      ? guestCapacityLabel({
+          pricingModel,
+          minGuests: minGuests ? Number(minGuests) : null,
+          maxGuests: maxGuests ? Number(maxGuests) : null,
+        })
+      : null,
     leadTimeLabel(Number(leadTimeDays) || 0),
   ].filter(Boolean);
 
@@ -246,7 +273,7 @@ export default function ServiceForm({ service }: { service?: EditableService }) 
           current.length >= MAX_PHOTOS || current.includes(url) ? current : [...current, url]
         );
       } catch (err) {
-        toast.error(`${file.name}: ${(err as Error).message}`);
+        toast.error(`${file.name}: ${errorMessage(err)}`);
       } finally {
         setUploading((n) => n - 1);
       }
@@ -274,12 +301,11 @@ export default function ServiceForm({ service }: { service?: EditableService }) 
 
   /** Saves the photo list for a service (replaces whatever was there). */
   async function savePhotos(serviceId: string) {
-    const res = await fetch(`/api/vendor/services/${serviceId}/images`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ urls: photos }),
-    });
-    if (!res.ok) throw new Error("Service saved, but the photos could not be saved");
+    try {
+      await apiFetch(`/api/vendor/services/${serviceId}/images`, { method: "PUT", json: { urls: photos } });
+    } catch {
+      throw new Error("Service saved, but the photos could not be saved");
+    }
   }
 
   const toggleItem = (
@@ -377,18 +403,18 @@ export default function ServiceForm({ service }: { service?: EditableService }) 
       }
     }
 
+    // One save at a time; stays locked after success while it goes back to My Services,
+    // so a second tap can't create the same service twice
+    await once(async () => {
     setIsLoading(true);
 
     try {
       // Same API the old edit dialog used: PUT to update, POST to create
-      const response = await fetch(
+      const saved = await apiFetch(
         isEditing ? `/api/vendor/services/${service!.id}` : "/api/vendor/services",
         {
         method: isEditing ? "PUT" : "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
+        json: {
           name: name.trim(),
           description,
           basePrice: Number(basePrice || 0),
@@ -396,26 +422,22 @@ export default function ServiceForm({ service }: { service?: EditableService }) 
           occasions: occasions.join(", "),
           locationsCovered,
           includedItems,
-          minGuests: minGuests ? Number(minGuests) : null,
-          maxGuests: maxGuests ? Number(maxGuests) : null,
+          // Per-guest: the order limit. Otherwise: the optional guest capacity (off = no limit)
+          minGuests: (isPerGuest || capacityOn) && minGuests ? Number(minGuests) : null,
+          maxGuests: (isPerGuest || capacityOn) && maxGuests ? Number(maxGuests) : null,
           // Units / hours / days limits (not used for per-guest or custom-quote services)
           minOrder: !isPerGuest && unit && minOrder ? Number(minOrder) : null,
           maxOrder: !isPerGuest && unit && maxOrder ? Number(maxOrder) : null,
           leadTimeDays: Number(leadTimeDays) || null,
           paymentDueDays: Number(paymentDueDays) || null,
+          depositPercent: depositOn ? Number(depositPercent) : null,
+          depositDueDays: depositOn ? Number(depositDueDays) : null,
           addOns: filledAddOns.map((a) => ({ id: a.id, name: a.name.trim(), price: Number(a.price) })),
-        }),
+        },
         }
       );
 
-      if (!response.ok) {
-        // Show the server's reason (e.g. "Every add-on needs a name")
-        const json = await response.json().catch(() => null);
-        throw new Error(json?.error || (isEditing ? "Failed to update service" : "Failed to create service"));
-      }
-
       // Then save the photos against the service (new services: use the id the API returns)
-      const saved = await response.json().catch(() => null);
       const serviceId: string | undefined =
         service?.id ?? saved?.id ?? saved?.service?.id;
 
@@ -430,12 +452,11 @@ export default function ServiceForm({ service }: { service?: EditableService }) 
       router.push("/dashboard/services");
       router.refresh();
     } catch (error) {
-      toast.error(
-        error instanceof Error && error.message ? error.message : "Something went wrong. Please try again."
-      );
-    } finally {
+      toast.error(errorMessage(error));
       setIsLoading(false);
+      throw error; // unlock so they can fix it and save again
     }
+    }, { keepLockedOnSuccess: true }).catch(() => undefined);
   };
 
   return (
@@ -769,7 +790,7 @@ export default function ServiceForm({ service }: { service?: EditableService }) 
               Package &amp; Ordering
             </CardTitle>
             <CardDescription>
-              What's included, how much planners can order, and how early they must book.
+              What planners get, and any limits on how they can book.
             </CardDescription>
           </CardHeader>
 
@@ -836,97 +857,211 @@ export default function ServiceForm({ service }: { service?: EditableService }) 
               </div>
             </div>
 
-            {/* ORDER LIMITS (the unit follows the pricing model) */}
-            {unit ? (
-              <div className="space-y-3">
-                <Label>Order Limits</Label>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="orderMin" className="text-sm">
-                      Minimum order
-                    </Label>
-                    <div className="relative">
-                      <Input
-                        id="orderMin"
-                        type="number"
-                        inputMode="numeric"
-                        min={0}
-                        value={orderMin}
-                        onChange={(e) => setOrderMin(e.target.value)}
-                        placeholder={isPerGuest ? "e.g. 50" : unit === "hours" ? "e.g. 3" : "e.g. 1"}
-                        className="h-11 pr-16"
-                      />
-                      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
-                        {unitText}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="orderMax" className="text-sm">
-                      Maximum order
-                    </Label>
-                    <div className="relative">
-                      <Input
-                        id="orderMax"
-                        type="number"
-                        inputMode="numeric"
-                        min={0}
-                        value={orderMax}
-                        onChange={(e) => setOrderMax(e.target.value)}
-                        placeholder={isPerGuest ? "e.g. 300" : "e.g. 10"}
-                        className="h-11 pr-16"
-                      />
-                      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
-                        {unitText}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  {isPerGuest
-                    ? "How many pax (guests) you can serve. "
-                    : unit === "hours"
-                      ? "How many hours planners can book. "
-                      : unit === "days"
-                        ? "How many days planners can book. "
-                        : "How many units planners can order (e.g. 2–10 air coolers). "}
-                  Leave either field empty if there is no limit.
-                </p>
+            {/* ========== BOOKING LIMITS (all optional) ========== */}
+            <div className="space-y-5 border-t border-border pt-6">
+              <div>
+                <h3 className="text-sm font-semibold text-foreground">Booking limits</h3>
+                <p className="text-xs text-muted-foreground">All optional. Leave a box empty for no limit.</p>
               </div>
-            ) : (
-              <p className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">
-                Custom-quote services don&apos;t have order limits, because you agree the amount with
-                each planner.
-              </p>
-            )}
 
-            {/* HOW EARLY */}
-            <div className="space-y-3">
-              <Label htmlFor="leadTime">Book at least</Label>
-              <div className="relative">
-                <select
-                  id="leadTime"
-                  value={leadTimeDays}
-                  onChange={(e) => setLeadTimeDays(e.target.value)}
-                  className="h-11 w-full appearance-none rounded-md border border-input bg-transparent pl-3 pr-10 text-sm"
-                  style={{ WebkitAppearance: "none" }}
-                >
-                  {leadOptions.map((d) => (
-                    <option key={d} value={String(d)}>
-                      {leadTimeOptionLabel(d)}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              {/* Order size: the unit follows the pricing model */}
+              {unit ? (
+                <div className="space-y-2">
+                  <Label className="text-sm">
+                    {isPerGuest ? "Number of guests" : unit === "hours" ? "Hours per booking" : unit === "days" ? "Days per booking" : "Units per booking"}
+                  </Label>
+                  <div className="grid grid-cols-2 gap-3">
+                    {[
+                      { id: "orderMin", label: "Min", value: orderMin, set: setOrderMin, ph: isPerGuest ? "50" : unit === "hours" ? "3" : "1" },
+                      { id: "orderMax", label: "Max", value: orderMax, set: setOrderMax, ph: isPerGuest ? "300" : "10" },
+                    ].map((f) => (
+                      <div key={f.id} className="relative">
+                        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted-foreground">
+                          {f.label}
+                        </span>
+                        <Input
+                          id={f.id}
+                          aria-label={`${f.label} ${unitText}`}
+                          type="number"
+                          inputMode="numeric"
+                          min={0}
+                          value={f.value}
+                          onChange={(e) => f.set(e.target.value)}
+                          placeholder={f.ph}
+                          className="h-11 pl-12 pr-16"
+                        />
+                        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+                          {unitText}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  {!isPerGuest && (
+                    <p className="text-xs text-muted-foreground">
+                      In {unitText}, because you charge per {unit === "hours" ? "hour" : unit === "days" ? "day" : "unit"}.
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <p className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground">
+                  Custom-quote services don&apos;t have order limits, because you agree the amount with each planner.
+                </p>
+              )}
+
+              {/* Guest limit: only for services NOT charged per guest */}
+              {!isPerGuest && (
+                <div className="space-y-2">
+                  <label className="flex cursor-pointer items-center gap-3">
+                    <input
+                      type="checkbox"
+                      checked={capacityOn}
+                      onChange={(e) => {
+                        setCapacityOn(e.target.checked);
+                        if (!e.target.checked) {
+                          setMinGuests("");
+                          setMaxGuests("");
+                        }
+                      }}
+                      className="h-4 w-4 shrink-0 accent-primary"
+                    />
+                    <span className="text-sm font-medium">Limit the number of guests</span>
+                  </label>
+                  {!capacityOn ? (
+                    <p className="pl-7 text-xs text-muted-foreground">
+                      Only if it matters, e.g. a photo booth for up to 200 guests. Not needed for a DJ or emcee.
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-3 pl-7">
+                      {[
+                        { id: "minGuests", label: "Min", value: minGuests, set: setMinGuests, ph: "—" },
+                        { id: "maxGuests", label: "Max", value: maxGuests, set: setMaxGuests, ph: "200" },
+                      ].map((f) => (
+                        <div key={f.id} className="relative">
+                          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted-foreground">
+                            {f.label}
+                          </span>
+                          <Input
+                            id={f.id}
+                            aria-label={`${f.label} guests`}
+                            type="number"
+                            min={0}
+                            value={f.value}
+                            onChange={(e) => f.set(e.target.value)}
+                            placeholder={f.ph}
+                            className="h-11 pl-12 pr-16"
+                          />
+                          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+                            guests
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* How early */}
+              <div className="space-y-2">
+                <Label htmlFor="leadTime" className="text-sm">Booking notice</Label>
+                <div className="relative">
+                  <select
+                    id="leadTime"
+                    value={leadTimeDays}
+                    onChange={(e) => setLeadTimeDays(e.target.value)}
+                    className="h-11 w-full appearance-none rounded-md border border-input bg-transparent pl-3 pr-10 text-sm"
+                    style={{ WebkitAppearance: "none" }}
+                  >
+                    {leadOptions.map((d) => (
+                      <option key={d} value={String(d)}>
+                        {d === 0 ? "Any date (no notice needed)" : `At least ${leadTimeOptionLabel(d)}`}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                </div>
+                <p className="text-xs text-muted-foreground">How far ahead planners must book.</p>
               </div>
-              <p className="text-xs text-muted-foreground">
-                Planners can&apos;t request dates sooner than this.
-              </p>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* ========== PAYMENT ========== */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">Payment</CardTitle>
+            <CardDescription>
+              When planners pay you. They see the exact amounts and dates before sending a request.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-5">
+            {/* Deposit */}
+            <div className="space-y-3">
+              <label className="flex cursor-pointer items-center gap-3">
+                <input
+                  type="checkbox"
+                  checked={depositOn}
+                  onChange={(e) => setDepositOn(e.target.checked)}
+                  className="h-4 w-4 shrink-0 accent-primary"
+                />
+                <span className="text-sm font-medium">Ask for a deposit</span>
+              </label>
+
+              {!depositOn ? (
+                <p className="pl-7 text-xs text-muted-foreground">
+                  Planners pay part of the price soon after you accept, and the rest later.
+                </p>
+              ) : (
+                <div className="space-y-2 pl-7">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="relative">
+                      <select
+                        id="depositPercent"
+                        aria-label="Deposit amount"
+                        value={depositPercent}
+                        onChange={(e) => setDepositPercent(e.target.value)}
+                        className="h-11 w-full appearance-none rounded-md border border-input bg-transparent pl-3 pr-10 text-sm"
+                        style={{ WebkitAppearance: "none" }}
+                      >
+                        {depositPercentOptions.map((p) => (
+                          <option key={p} value={String(p)}>
+                            {p}% deposit
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    </div>
+                    <div className="relative">
+                      <select
+                        id="depositDue"
+                        aria-label="Deposit due"
+                        value={depositDueDays}
+                        onChange={(e) => setDepositDueDays(e.target.value)}
+                        className="h-11 w-full appearance-none rounded-md border border-input bg-transparent pl-3 pr-10 text-sm"
+                        style={{ WebkitAppearance: "none" }}
+                      >
+                        {depositDueOptions.map((d) => (
+                          <option key={d} value={String(d)}>
+                            Due in {d} {d === 1 ? "day" : "days"}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    </div>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Counted from when you accept the request
+                    {examplePrice > 0 &&
+                      ` · e.g. RM ${((examplePrice * Number(depositPercent)) / 100).toLocaleString("en-MY", { maximumFractionDigits: 2 })} on a RM ${examplePrice.toLocaleString("en-MY")} booking`}
+                  </p>
+                </div>
+              )}
             </div>
 
-            {/* PAYMENT DEADLINE */}
-            <div className="space-y-3">
-              <Label htmlFor="paymentDue">Payment due</Label>
+            {/* Full payment / remaining balance */}
+            <div className="space-y-2 border-t border-border pt-5">
+              <Label htmlFor="paymentDue" className="text-sm">
+                {depositOn ? "Remaining balance due" : "Full payment due"}
+              </Label>
               <div className="relative">
                 <select
                   id="paymentDue"
@@ -937,59 +1072,13 @@ export default function ServiceForm({ service }: { service?: EditableService }) 
                 >
                   {paymentOptions.map((d) => (
                     <option key={d} value={String(d)}>
-                      {paymentDueOptionLabel(d)}
+                      {d === 0 ? "Any time before the event" : paymentDueOptionLabel(d)}
                     </option>
                   ))}
                 </select>
                 <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               </div>
-              <p className="text-xs text-muted-foreground">
-                When planners must pay you by. They see the exact date before sending a booking request.
-              </p>
             </div>
-
-            {/* Per-guest services already set guest numbers above */}
-            {!isPerGuest && (
-            <div className="space-y-3">
-              <Label>Guest Capacity</Label>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="minGuests" className="text-sm">
-                    Minimum Guests
-                  </Label>
-                  <Input
-                    id="minGuests"
-                    type="number"
-                    min={0}
-                    value={minGuests}
-                    onChange={(e) => setMinGuests(e.target.value)}
-                    placeholder="e.g. 50"
-                    className="h-11"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="maxGuests" className="text-sm">
-                    Maximum Guests
-                  </Label>
-                  <Input
-                    id="maxGuests"
-                    type="number"
-                    min={0}
-                    value={maxGuests}
-                    onChange={(e) => setMaxGuests(e.target.value)}
-                    placeholder="e.g. 300"
-                    className="h-11"
-                  />
-                </div>
-              </div>
-
-              <p className="text-xs text-muted-foreground">
-                Leave either field empty if there is no limit.
-              </p>
-            </div>
-            )}
           </CardContent>
         </Card>
 
@@ -1077,6 +1166,7 @@ export default function ServiceForm({ service }: { service?: EditableService }) 
           </Button>
 
           <Button type="submit" disabled={isLoading || uploading > 0} className="h-11 w-full sm:w-auto">
+            {(isLoading || uploading > 0) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {uploading > 0
               ? "Uploading photos..."
               : isLoading
@@ -1151,8 +1241,13 @@ export default function ServiceForm({ service }: { service?: EditableService }) 
               <p className="text-sm">
                 {limitsSummary.length > 0 ? limitsSummary.join(" · ") : "No limits"}
               </p>
+              {depositOn && (
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Deposit: {depositPercent}% within {depositDueDays} {Number(depositDueDays) === 1 ? "day" : "days"} of accepting
+                </p>
+              )}
               <p className="mt-1 text-sm text-muted-foreground">
-                Payment: {paymentDueOptionLabel(Number(paymentDueDays) || 0).toLowerCase()}
+                {depositOn ? "Balance" : "Payment"}: {paymentDueOptionLabel(Number(paymentDueDays) || 0).toLowerCase()}
               </p>
             </div>
 

@@ -6,9 +6,11 @@ import {
   CalendarDays,
   CalendarPlus,
   CheckCircle2,
+  Clock,
   MapPin,
   Plus,
   Search,
+  Star,
   UserRound,
   Wallet,
 } from "lucide-react"
@@ -45,6 +47,8 @@ import {
   UpcomingBookingsTable,
   type AttentionItem,
 } from "@/components/dashboard/vendor-overview"
+import { PlannerUpNextCard, type PlannerNextEvent } from "@/components/dashboard/planner-overview"
+import { amountPaid, paymentStage } from "@/lib/deposit"
 
 /* ================================================================
    Helpers
@@ -227,7 +231,7 @@ export default async function DashboardPage({
           .slice(0, 2)
           .map(
             (b) =>
-              `${b.organizer?.name ?? t.planner} · ${b.event?.title ?? b.service?.name ?? t.event}`,
+              `${b.organizer?.name ?? t.planner} · ${b.service?.name ?? t.booking}`, // event names are private to planners
           )
           .join(", "),
         chip: t.replySoon,
@@ -401,6 +405,167 @@ export default async function DashboardPage({
   startOfToday.setHours(0, 0, 0, 0)
   const upcoming = events.filter((e) => e.date >= startOfToday).slice(0, 5)
 
+  // ============================================================
+  // PLANNER OVERVIEW: needs your attention + up next
+  // ============================================================
+
+  const plannerAttention: AttentionItem[] = []
+  let nextEvent: PlannerNextEvent | undefined
+
+  if (activeTab === "overview") {
+    const myBookings = await prisma.booking.findMany({
+      where: {
+        organizerId: session.user.id,
+        status: { in: ["PENDING", "ACCEPTED", "PAYMENT_PENDING", "PAID", "COMPLETED"] },
+      },
+      select: {
+        id: true,
+        status: true,
+        price: true,
+        date: true,
+        eventId: true,
+        depositAmount: true,
+        depositPaidAt: true,
+        depositDueAt: true,
+        paymentDueAt: true,
+        organizerCompletedAt: true,
+        vendorCompletedAt: true,
+        updatedAt: true,
+        vendor: { select: { businessName: true } },
+        review: { select: { rating: true } },
+      },
+      orderBy: { date: "asc" },
+    })
+
+    const vendorOf = (b: (typeof myBookings)[number]) => b.vendor?.businessName ?? t.booking
+    const shortDate = (d: Date) =>
+      d.toLocaleDateString(dl, { day: "numeric", month: "short", timeZone: APP_TIME_ZONE })
+    const endOfToday = new Date(startOfToday.getTime() + 24 * 60 * 60 * 1000)
+
+    // ---------- 1. Payments due (deposit, balance or full) ----------
+    const toPay = myBookings
+      .filter((b) => b.status === "ACCEPTED")
+      .map((b) => {
+        const { amount, part } = paymentStage(b)
+        const dueAt = part === "DEPOSIT" ? b.depositDueAt : b.paymentDueAt
+        return { b, amount, part, dueAt }
+      })
+      .sort((x, y) => (x.dueAt?.getTime() ?? Infinity) - (y.dueAt?.getTime() ?? Infinity))
+
+    if (toPay.length > 0) {
+      const first = toPay[0]
+      const total = toPay.reduce((sum, p) => sum + p.amount, 0)
+      const chip = !first.dueAt
+        ? undefined
+        : first.dueAt < startOfToday
+          ? t.overdue
+          : first.dueAt < endOfToday
+            ? t.dueToday
+            : t.dueOn(shortDate(first.dueAt))
+      plannerAttention.push({
+        href: "/dashboard/bookings",
+        icon: Wallet,
+        tone: "brand",
+        title:
+          toPay.length === 1
+            ? (first.part === "DEPOSIT" ? t.payDepositTo : first.part === "BALANCE" ? t.payBalanceTo : t.payTo)(
+                formatRM(first.amount),
+                vendorOf(first.b),
+              )
+            : t.paymentsDueTitle(toPay.length, formatRM(total)),
+        detail: toPay
+          .slice(0, 3)
+          .map(
+            (p) =>
+              `${vendorOf(p.b)} ${formatRM(p.amount)}${
+                p.part === "DEPOSIT" ? ` (${t.depositWord})` : p.part === "BALANCE" ? ` (${t.balanceWord})` : ""
+              }`,
+          )
+          .join(", "),
+        chip,
+      })
+    }
+
+    // ---------- 2. Paid and the event has happened → mark complete ----------
+    const toComplete = myBookings.filter(
+      (b) => b.status === "PAID" && b.date < endOfToday && !b.organizerCompletedAt,
+    )
+    if (toComplete.length > 0) {
+      const vendorDone = toComplete.find((b) => b.vendorCompletedAt)
+      plannerAttention.push({
+        href: "/dashboard/bookings",
+        icon: CheckCircle2,
+        tone: "green",
+        title: t.markCompleteTitle(toComplete.length),
+        detail: vendorDone ? t.vendorMarkedDetail(vendorOf(vendorDone)) : t.markCompleteDetail,
+      })
+    }
+
+    // ---------- 3. Completed in the last 60 days, not reviewed yet ----------
+    const sixtyDaysAgo = new Date(startOfToday.getTime() - 60 * 24 * 60 * 60 * 1000)
+    const toReview = myBookings.filter(
+      (b) => b.status === "COMPLETED" && !b.review && b.updatedAt >= sixtyDaysAgo,
+    )
+    if (toReview.length > 0) {
+      plannerAttention.push({
+        href: "/dashboard/bookings",
+        icon: Star,
+        tone: "blue",
+        title: toReview.length === 1 ? t.reviewOne(vendorOf(toReview[0])) : t.reviewMany(toReview.length),
+        detail: t.reviewDetail,
+      })
+    }
+
+    // ---------- 4. Events in the next 90 days with no vendors ----------
+    const in90Days = new Date(startOfToday.getTime() + 90 * 24 * 60 * 60 * 1000)
+    const activeByEvent = new Map<string, typeof myBookings>()
+    for (const b of myBookings) {
+      if (b.status === "COMPLETED") continue
+      activeByEvent.set(b.eventId, [...(activeByEvent.get(b.eventId) ?? []), b])
+    }
+    const emptyEvents = events.filter(
+      (e) => e.date >= startOfToday && e.date <= in90Days && !activeByEvent.has(e.id),
+    )
+    if (emptyEvents.length > 0) {
+      plannerAttention.push({
+        href: "/vendors",
+        icon: Search,
+        tone: "neutral",
+        title: emptyEvents.length === 1 ? t.noVendorsOne(emptyEvents[0].title) : t.noVendorsMany(emptyEvents.length),
+        detail: t.noVendorsDetail,
+      })
+    }
+
+    // ---------- 5. Requests still waiting for the vendor ----------
+    const waiting = myBookings.filter((b) => b.status === "PENDING" && b.date >= startOfToday)
+    if (waiting.length > 0) {
+      plannerAttention.push({
+        href: "/dashboard/bookings",
+        icon: Clock,
+        tone: "neutral",
+        title: t.waitingVendors(waiting.length),
+        detail: Array.from(new Set(waiting.map(vendorOf))).slice(0, 3).join(", "),
+      })
+    }
+
+    // ---------- Up next: the next event and its vendors ----------
+    const next = events.find((e) => e.date >= startOfToday)
+    if (next) {
+      const evBookings = (activeByEvent.get(next.id) ?? []).filter((b) => b.status !== "PENDING")
+      const doneBookings = myBookings.filter((b) => b.eventId === next.id && b.status === "COMPLETED")
+      const all = [...evBookings, ...doneBookings]
+      nextEvent = {
+        id: next.id,
+        title: next.title,
+        date: next.date,
+        location: (next as { location?: string | null }).location ?? null,
+        vendorsBooked: all.length,
+        vendorsPaid: all.filter((b) => b.status === "PAID" || b.status === "COMPLETED").length,
+        stillToPay: all.reduce((sum, b) => sum + Math.max(0, Number(b.price ?? 0) - amountPaid(b)), 0),
+      }
+    }
+  }
+
   const headerCopy: Record<string, { title: string; description: string }> = {
     overview: { title: `${greeting(t)}, ${firstName}`, description: t.overviewDesc },
     events: { title: t.myEvents, description: t.myEventsDesc },
@@ -438,6 +603,15 @@ export default async function DashboardPage({
         <div className="mt-6">
           {activeTab === "overview" && (
             <div className="space-y-5">
+              {/* NEEDS YOUR ATTENTION + UP NEXT (same layout as the vendor dashboard) */}
+              <div className="grid grid-cols-1 gap-6 md:gap-5 lg:grid-cols-3">
+                <AttentionCard
+                  items={plannerAttention}
+                  locale={locale}
+                  emptyDescription={t.plannerCaughtUpDesc}
+                />
+                <PlannerUpNextCard event={nextEvent} locale={locale} />
+              </div>
               <Stats events={events} locale={locale} />
               <UpcomingEvents events={upcoming} locale={locale} />
             </div>

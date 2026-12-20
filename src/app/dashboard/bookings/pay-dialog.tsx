@@ -1,12 +1,14 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { Download, ImagePlus, Loader2, QrCode, Receipt, RefreshCw, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { buttonPrimary, buttonSecondary, formatRM } from "@/components/dashboard/ui"
+import { apiFetch, errorMessage } from "@/lib/api-fetch"
+import { useOnce } from "@/lib/use-once"
 
 const MAX_FILE_MB = 5
 
@@ -17,9 +19,9 @@ async function uploadImage(file: File) {
   }
   const form = new FormData()
   form.append("file", file)
-  const res = await fetch("/api/upload", { method: "POST", body: form })
-  const json = await res.json().catch(() => null)
-  if (!res.ok || !json?.url) throw new Error(json?.error || "Failed to upload receipt")
+  // Uploads get longer than other requests on slow connections
+  const json = await apiFetch("/api/upload", { method: "POST", body: form, timeoutMs: 60000 })
+  if (!json?.url) throw new Error("Failed to upload receipt")
   return json.url as string
 }
 
@@ -52,14 +54,20 @@ export function PayDialog({
   const [receiptUrl, setReceiptUrl] = useState<string | null>(null)
   const [uploading, setUploading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const once = useOnce()
+  // Closing is blocked while a receipt is uploading or being sent
+  const locked = submitting || uploading
 
   useEffect(() => setMounted(true), [])
+  // Esc handler reads the latest lock state
+  const lockedRef = useRef(false)
+  lockedRef.current = locked
 
   // Esc to close, stop the page behind from scrolling, start fresh each time it opens
   useEffect(() => {
     if (!open) return
     setReceiptUrl(null)
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !submitting && onClose()
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !lockedRef.current && onClose()
     window.addEventListener("keydown", onKey)
     const prev = document.body.style.overflow
     document.body.style.overflow = "hidden"
@@ -73,44 +81,40 @@ export function PayDialog({
   async function onReceiptChosen(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     e.target.value = ""
-    if (!file) return
+    if (!file || submitting) return
     setUploading(true)
     try {
       setReceiptUrl(await uploadImage(file))
     } catch (err) {
-      toast.error((err as Error).message)
+      toast.error(errorMessage(err))
     } finally {
       setUploading(false)
     }
   }
 
-  async function submit() {
-    if (!receiptUrl || submitting) return
-    setSubmitting(true)
-    try {
-      const res = await fetch(`/api/bookings/${bookingId}/payment`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ receiptUrl }),
-      })
-      const json = await res.json().catch(() => null)
-      if (!res.ok) throw new Error(json?.error || "Could not send your receipt")
-      toast.success(`Receipt sent. ${vendorName} will verify your payment.`)
-      onClose()
-      router.refresh()
-    } catch (err) {
-      toast.error((err as Error).message)
-    } finally {
-      setSubmitting(false)
-    }
-  }
+  // One tap only: extra taps while sending do nothing; stays open on failure so they can retry
+  const submit = () =>
+    once(async () => {
+      if (!receiptUrl) return
+      setSubmitting(true)
+      try {
+        await apiFetch(`/api/bookings/${bookingId}/payment`, { method: "POST", json: { receiptUrl } })
+        toast.success(`Receipt sent. ${vendorName} will verify your payment.`)
+        onClose()
+        router.refresh()
+      } catch (err) {
+        toast.error(errorMessage(err))
+      } finally {
+        setSubmitting(false)
+      }
+    })
 
   if (!open || !mounted) return null
 
   return createPortal(
     <div
       className="fixed inset-0 z-[70] flex items-end justify-center bg-black/50 sm:items-center sm:p-6"
-      onClick={() => !submitting && onClose()}
+      onClick={() => !locked && onClose()}
     >
       <div
         role="dialog"
@@ -133,7 +137,7 @@ export function PayDialog({
           <button
             type="button"
             onClick={onClose}
-            disabled={submitting}
+            disabled={locked}
             aria-label="Close"
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
@@ -208,7 +212,8 @@ export function PayDialog({
                 </div>
                 <label
                   htmlFor="payment-receipt-input"
-                  className={cn(buttonSecondary, "h-9 cursor-pointer px-3 text-xs")}
+                  aria-disabled={submitting}
+                  className={cn(buttonSecondary, "h-9 cursor-pointer px-3 text-xs", submitting && "pointer-events-none opacity-50")}
                 >
                   <RefreshCw className="h-3.5 w-3.5" />
                   Change
@@ -231,6 +236,7 @@ export function PayDialog({
               accept="image/*"
               className="sr-only"
               tabIndex={-1}
+              disabled={submitting}
               onChange={onReceiptChosen}
             />
           </section>
@@ -247,7 +253,7 @@ export function PayDialog({
           className="flex flex-col-reverse gap-2 border-t border-border px-5 pt-3 sm:flex-row sm:justify-end"
           style={{ paddingBottom: "max(12px, env(safe-area-inset-bottom))" }}
         >
-          <button type="button" onClick={onClose} disabled={submitting} className={buttonSecondary}>
+          <button type="button" onClick={onClose} disabled={locked} className={buttonSecondary}>
             Cancel
           </button>
           <button

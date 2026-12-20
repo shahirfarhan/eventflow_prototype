@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { notifyUnreadChanged } from '@/lib/unread'
+import { usePoll } from '@/lib/use-poll'
 import { format, isSameDay, isToday, isYesterday } from 'date-fns'
 import {
   Paperclip,
@@ -424,7 +425,7 @@ export default function BookingChatDialog({
    * `silent` = background poll: no spinner, no error toast
    * (otherwise a network blip would pop a toast every 6 seconds).
    */
-  const load = async ({ silent = false }: { silent?: boolean } = {}) => {
+  const load = async ({ silent = false }: { silent?: boolean } = {}): Promise<boolean> => {
     if (!silent) setRefreshing(true)
     try {
       const res = await fetch(messagesUrl, { cache: 'no-store' })
@@ -434,8 +435,10 @@ export default function BookingChatDialog({
       }
       const json = await res.json()
       setMessages(Array.isArray(json) ? json : [])
+      return true
     } catch (e: any) {
       if (!silent) toast.error(e?.message || 'Something went wrong')
+      return false
     } finally {
       setInitialLoading(false)
       if (!silent) setRefreshing(false)
@@ -566,13 +569,10 @@ export default function BookingChatDialog({
     }
   }
 
-  // Poll while open
-  useEffect(() => {
-    if (!effectiveOpen) return
-    const id = window.setInterval(() => void load({ silent: true }), POLL_MS)
-    return () => window.clearInterval(id)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [effectiveOpen, messagesUrl])
+  // Poll while the chat is open (the first load happens on open, above).
+  // Paused while the tab is hidden or offline, catches up when you come back,
+  // and waits longer after failures.
+  usePoll(() => load({ silent: true }), POLL_MS, { enabled: effectiveOpen, runOnStart: false })
 
   const sorted = useMemo(
     () =>

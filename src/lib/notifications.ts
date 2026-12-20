@@ -46,9 +46,14 @@ export type BookingContext = {
   price?: number | null;
 };
 
-function bookingSummary(ctx: BookingContext) {
+/**
+ * "Flower Cart for Addina & Tom Wedding (RM 800)".
+ * Event names are private to planners, so messages to vendors pass
+ * { forVendor: true } and leave the event out: "Flower Cart (RM 800)".
+ */
+function bookingSummary(ctx: BookingContext, opts: { forVendor?: boolean } = {}) {
   const serviceOrPackage = ctx.serviceName ?? ctx.packageName ?? "Service";
-  const event = ctx.eventTitle ? ` for ${ctx.eventTitle}` : "";
+  const event = ctx.eventTitle && !opts.forVendor ? ` for ${ctx.eventTitle}` : "";
   const withPrice =
     typeof ctx.price === "number"
       ? ` (RM ${ctx.price.toLocaleString()})`
@@ -67,7 +72,7 @@ export async function notifyVendorNewBooking(
     userId: vendorUserId,
     type: "NEW_BOOKING",
     title: "New booking request",
-    message: `You received a new booking request${byline}: ${bookingSummary(ctx)}.`,
+    message: `You received a new booking request${byline}: ${bookingSummary(ctx, { forVendor: true })}.`,
     bookingId: ctx.bookingId,
   });
 }
@@ -80,7 +85,7 @@ export async function notifyVendorPaymentMade(
     userId: vendorUserId,
     type: "PAYMENT_MADE",
     title: "Payment received",
-    message: `A payment has been made by the planner: ${bookingSummary(ctx)}.`,
+    message: `A payment has been made by the planner: ${bookingSummary(ctx, { forVendor: true })}.`,
     bookingId: ctx.bookingId,
   });
 }
@@ -96,7 +101,7 @@ export async function notifyVendorBookingCancelledByPlanner(
     userId: vendorUserId,
     type: "BOOKING_CANCELLED_PLANNER",
     title: "Booking cancelled by planner",
-    message: `The booking has been cancelled${byline}: ${bookingSummary(ctx)}.`,
+    message: `The booking has been cancelled${byline}: ${bookingSummary(ctx, { forVendor: true })}.`,
     bookingId: ctx.bookingId,
   });
 }
@@ -146,9 +151,10 @@ export type QuotationContext = {
   time?: string | null;
 };
 
-function quotationSummary(ctx: QuotationContext) {
+/** Same rule as bookingSummary: no event name in messages to vendors */
+function quotationSummary(ctx: QuotationContext, opts: { forVendor?: boolean } = {}) {
   const serviceOrPackage = ctx.serviceName ?? ctx.packageName ?? "Quotation";
-  const event = ctx.eventTitle ? ` for ${ctx.eventTitle}` : "";
+  const event = ctx.eventTitle && !opts.forVendor ? ` for ${ctx.eventTitle}` : "";
   const price =
     typeof ctx.price === "number"
       ? ` (RM ${ctx.price.toLocaleString()})`
@@ -183,7 +189,7 @@ export async function notifyVendorQuotationAccepted(
     userId: vendorUserId,
     type: "QUOTATION_ACCEPTED",
     title: "Quotation accepted",
-    message: `Your price quotation has been accepted${byline}: ${quotationSummary(ctx)}.`,
+    message: `Your price quotation has been accepted${byline}: ${quotationSummary(ctx, { forVendor: true })}.`,
     bookingId: ctx.bookingId ?? undefined,
   });
 }
@@ -199,8 +205,7 @@ export async function notifyVendorQuotationRejected(
     userId: vendorUserId,
     type: "QUOTATION_REJECTED",
     title: "Quotation rejected",
-    message: `Your price quotation has been rejected${byline}: ${quotationSummary(ctx)}.`,
+    message: `Your price quotation has been rejected${byline}: ${quotationSummary(ctx, { forVendor: true })}.`,
     bookingId: ctx.bookingId ?? undefined,
   });
 }
-

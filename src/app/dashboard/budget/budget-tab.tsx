@@ -1,4 +1,5 @@
 // app/dashboard/budget/budget-tab.tsx
+import { amountPaid, paymentStage } from "@/lib/deposit"
 import Link from "next/link"
 import { CalendarPlus } from "lucide-react"
 import { prisma } from "@/lib/prisma"
@@ -13,7 +14,6 @@ import BudgetView, { type BudgetData } from "./budget-view"
 
 const TZ = "Asia/Kuala_Lumpur"
 const BOOKED = ["ACCEPTED", "PAYMENT_PENDING", "PAID", "COMPLETED"] // counts as booked
-const PAID = ["PAID", "COMPLETED"] // vendor verified the payment
 
 export async function BudgetTab({
   userId,
@@ -72,6 +72,11 @@ export async function BudgetTab({
         date: true,
         paymentReceiptUrl: true,
         paymentVerifiedAt: true,
+        paymentDueAt: true,
+        depositAmount: true,
+        depositPaidAt: true,
+        depositDueAt: true,
+        depositReceiptUrl: true,
         vendorCompletedAt: true,
         organizerCompletedAt: true,
         vendor: { select: { businessName: true, category: true } },
@@ -117,7 +122,7 @@ export async function BudgetTab({
     const r = row(b.vendor?.category || t.other)
     const price = Number(b.price ?? 0)
     r.booked += price
-    if (PAID.includes(b.status)) r.paid += price
+    r.paid += amountPaid(b) // full price once verified, or just the deposit so far
     const name = b.vendor?.businessName
     if (name && !r.vendors.includes(name)) r.vendors.push(name)
   }
@@ -153,14 +158,22 @@ export async function BudgetTab({
   /* ---------- Payments due ---------- */
   const due = bookings
     .filter((b) => b.status === "ACCEPTED" || b.status === "PAYMENT_PENDING")
-    .map((b) => ({
-      id: b.id,
-      name: [b.service?.name, b.package?.name].filter(Boolean).join(" · ") || t.booking,
-      vendor: b.vendor?.businessName ?? "",
-      amount: Number(b.price ?? 0),
-      date: b.date ? b.date.toLocaleDateString(dl, { day: "numeric", month: "short", timeZone: TZ }) : null,
-      waiting: b.status === "PAYMENT_PENDING",
-    }))
+    .map((b) => {
+      // With a deposit, only the part due right now (deposit, then balance)
+      const { amount, part } = paymentStage(b)
+      const partLabel =
+        part === "DEPOSIT" ? "Deposit" : part === "BALANCE" ? (locale === "ms" ? "Baki" : "Balance") : null
+      const dueAt = part === "DEPOSIT" ? b.depositDueAt : b.paymentDueAt
+      const when = dueAt ?? b.date
+      return {
+        id: b.id,
+        name: [b.service?.name, b.package?.name, partLabel].filter(Boolean).join(" · ") || t.booking,
+        vendor: b.vendor?.businessName ?? "",
+        amount: amount || Number(b.price ?? 0),
+        date: when ? when.toLocaleDateString(dl, { day: "numeric", month: "short", timeZone: TZ }) : null,
+        waiting: b.status === "PAYMENT_PENDING",
+      }
+    })
   const toPay = due.filter((d) => !d.waiting)
 
   /* ---------- Receipts & invoices ---------- */
@@ -168,6 +181,17 @@ export async function BudgetTab({
   for (const b of bookings) {
     const vendor = b.vendor?.businessName ?? ""
     const amount = Number(b.price ?? 0)
+    // Deposit receipt (kept until the booking is completed and has its invoice)
+    if (b.depositReceiptUrl && b.status !== "COMPLETED" && BOOKED.includes(b.status)) {
+      docs.push({
+        key: `dep-${b.id}`,
+        kind: "receipt",
+        title: [[b.service?.name, b.package?.name].filter(Boolean).join(" · ") || t.booking, "Deposit"].join(" · "),
+        subtitle: vendor,
+        amount: Number(b.depositAmount ?? 0),
+        href: b.depositReceiptUrl,
+      })
+    }
     if (b.status === "COMPLETED") {
       // Same number as the invoice page
       const completedAt =
@@ -191,7 +215,8 @@ export async function BudgetTab({
         kind: "receipt",
         title: [b.service?.name, b.package?.name].filter(Boolean).join(" · ") || t.booking,
         subtitle: vendor,
-        amount,
+        // With a deposit, this receipt is for the balance only
+        amount: b.depositPaidAt ? Math.max(0, amount - Number(b.depositAmount ?? 0)) : amount,
         href: b.paymentReceiptUrl,
       })
     }

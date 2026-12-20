@@ -5,6 +5,7 @@ import { notifyVendorNewBooking } from "@/lib/notifications";
 import { notifyAdmin, preview } from "@/lib/admin-notify";
 import { checkBookingLimits, paymentDueKey } from "@/lib/service-limits";
 import { parseAddOns } from "@/lib/add-ons";
+import { depositFor } from "@/lib/deposit";
 
 export async function POST(req: Request) {
   const session = await auth();
@@ -104,6 +105,8 @@ export async function POST(req: Request) {
               maxOrder: true,
               leadTimeDays: true,
               paymentDueDays: true,
+              depositPercent: true,
+              depositDueDays: true,
               addOns: true,
             },
           })
@@ -188,6 +191,14 @@ export async function POST(req: Request) {
         notes: notes || null,
         quantity: qty,
         paymentDueAt,
+        // Deposit terms copied from the service, so later changes don't affect this booking
+        ...(service?.depositPercent
+          ? {
+              depositPercent: service.depositPercent,
+              depositAmount: depositFor(parseFloat(price) || 0, service.depositPercent),
+              depositDueDays: service.depositDueDays || 3,
+            }
+          : {}),
         // Saved as they were when booked, so later price changes don't affect this booking
         addOns: chosenAddOns.length ? (chosenAddOns as any) : undefined,
         status: "PENDING",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { MessageSquare, RefreshCw, MessagesSquare } from "lucide-react";
@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { notifyUnreadChanged } from "@/lib/unread";
+import { usePoll } from "@/lib/use-poll";
 import BookingChatDialog from "@/app/dashboard/bookings/booking-chat-dialog";
 import {
   differenceInMinutes,
@@ -116,18 +117,21 @@ export function MessagesDropdown() {
   const [threads, setThreads] = useState<Thread[]>([]);
   const [activeThread, setActiveThread] = useState<Thread | null>(null);
 
-  const load = useCallback(async (signal?: AbortSignal) => {
+  /** Returns false when the check failed, so the poller waits longer before the next one */
+  const load = useCallback(async (): Promise<boolean> => {
     setLoading(true);
     try {
-      const res = await fetch("/api/messages", { cache: "no-store", signal });
+      const res = await fetch("/api/messages", { cache: "no-store" });
       if (!res.ok) throw new Error("Failed to load messages");
       const json = await res.json();
       const list: Thread[] = Array.isArray(json) ? json : [];
       setThreads(list);
       setLoadedOnce(true);
       notifyUnreadChanged(list.reduce((sum, t) => sum + (t.unreadCount || 0), 0));
+      return true;
     } catch {
       // Background refresh: keep showing the last list instead of erroring
+      return false;
     } finally {
       setLoading(false);
     }
@@ -135,15 +139,9 @@ export function MessagesDropdown() {
 
   // Load on mount so the unread badge is correct before the menu is opened,
   // then poll — faster while the menu is open.
-  useEffect(() => {
-    const controller = new AbortController();
-    void load(controller.signal);
-    const id = setInterval(() => void load(), open ? POLL_OPEN_MS : POLL_CLOSED_MS);
-    return () => {
-      controller.abort();
-      clearInterval(id);
-    };
-  }, [open, load]);
+  // (Opening the menu restarts the timer, so it refreshes straight away.)
+  // Paused while the tab is hidden or offline; slower after failures.
+  usePoll(load, open ? POLL_OPEN_MS : POLL_CLOSED_MS);
 
   const totalUnread = useMemo(
     () => threads.reduce((acc, t) => acc + (t.unreadCount || 0), 0),

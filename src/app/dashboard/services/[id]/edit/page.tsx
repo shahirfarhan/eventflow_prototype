@@ -40,6 +40,9 @@ export default async function EditServicePage({
       leadTimeDays: true,
       // How long before the event the planner must pay
       paymentDueDays: true,
+      // Deposit terms
+      depositPercent: true,
+      depositDueDays: true,
       // Optional extras (stored as JSON)
       addOns: true,
       // Oldest first = the order the vendor chose (first is the cover)

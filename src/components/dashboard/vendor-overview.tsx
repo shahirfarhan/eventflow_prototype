@@ -38,7 +38,8 @@ export type VendorBooking = {
   guests: number | null
   organizer: { id: string; name: string | null } | null
   service: { name: string } | null
-  event: { title: string } | null
+  /** Not shown to vendors: event names are private to planners */
+  event?: { title: string } | null
 }
 
 const MS_PER_DAY = 1000 * 60 * 60 * 24
@@ -52,15 +53,9 @@ function timeRange(b: VendorBooking) {
   return `${b.startTime ?? "?"}${b.endTime ? `–${b.endTime}` : ""}`
 }
 
+/** Chat subtitle for the vendor: the service only (no event name) */
 function chatDescription(b: VendorBooking, t: DashT) {
-  return (
-    [
-      b.event?.title ? t.chatEvent(b.event.title) : null,
-      b.service?.name ? t.chatBooking(b.service.name) : null,
-    ]
-      .filter(Boolean)
-      .join(" • ") || undefined
-  )
+  return b.service?.name ? t.chatBooking(b.service.name) : undefined
 }
 
 /** Small grey heading used above each section on phones (hidden on bigger screens). */
@@ -92,7 +87,16 @@ const attentionTones: Record<AttentionItem["tone"], string> = {
   neutral: "bg-muted text-muted-foreground",
 }
 
-export function AttentionCard({ items, locale }: { items: AttentionItem[]; locale?: Locale }) {
+export function AttentionCard({
+  items,
+  locale,
+  emptyDescription,
+}: {
+  items: AttentionItem[]
+  locale?: Locale
+  /** Planners get their own empty-state text */
+  emptyDescription?: string
+}) {
   const t = dict(locale)
   return (
     <div className="min-w-0 lg:col-span-2">
@@ -114,7 +118,7 @@ export function AttentionCard({ items, locale }: { items: AttentionItem[]; local
             <EmptyState
               icon={<CalendarCheck className="h-5 w-5" />}
               title={t.allCaughtUp}
-              description={t.allCaughtUpDesc}
+              description={emptyDescription ?? t.allCaughtUpDesc}
             />
           </div>
         ) : (
@@ -197,7 +201,7 @@ export function UpNextCard({ booking, locale }: { booking?: VendorBooking; local
 
   const name = plannerName(booking, t)
   const time = timeRange(booking)
-  const title = booking.service?.name ?? booking.event?.title ?? t.booking
+  const title = booking.service?.name ?? t.booking
   const weekday = new Intl.DateTimeFormat(dateLocale(locale ?? "en"), {
     weekday: "short",
     timeZone: APP_TIME_ZONE,
@@ -416,10 +420,10 @@ export function UpcomingBookingsTable({
                     <DateBlock date={b.date} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-semibold text-foreground">
-                        {b.event?.title ?? t.event}
+                        {plannerName(b, t)}
                       </p>
                       <p className="truncate text-sm text-muted-foreground">
-                        {plannerName(b, t)}
+                        {b.service?.name ?? t.booking}
                         {b.guests ? ` · ${t.pax(b.guests)}` : ""}
                       </p>
                       <div className="mt-1.5">
@@ -440,7 +444,7 @@ export function UpcomingBookingsTable({
                 <thead>
                   <tr className="border-t border-border bg-muted/50 text-xs font-semibold text-muted-foreground">
                     <th scope="col" className="w-[88px] py-3 pl-6 pr-4 font-semibold">{t.colDate}</th>
-                    <th scope="col" className="px-4 py-3 font-semibold">{t.colEvent}</th>
+                    <th scope="col" className="px-4 py-3 font-semibold">{t.colPlanner}</th>
                     <th scope="col" className="px-4 py-3 font-semibold">{t.colService}</th>
                     <th scope="col" className="px-4 py-3 font-semibold">{t.colValue}</th>
                     <th scope="col" className="px-4 py-3 font-semibold">{t.colStatus}</th>
@@ -464,12 +468,11 @@ export function UpcomingBookingsTable({
                             href={`/dashboard/bookings/${b.id}`}
                             className="block font-semibold text-foreground hover:text-brand"
                           >
-                            {b.event?.title ?? t.event}
-                          </Link>
-                          <span className="text-muted-foreground">
                             {name}
-                            {b.guests ? ` · ${t.pax(b.guests)}` : ""}
-                          </span>
+                          </Link>
+                          {b.guests ? (
+                            <span className="text-muted-foreground">{t.pax(b.guests)}</span>
+                          ) : null}
                         </td>
 
                         <td className="px-4 py-4 align-middle text-foreground">

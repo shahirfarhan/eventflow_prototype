@@ -3,6 +3,8 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
+import { apiFetch, errorMessage } from "@/lib/api-fetch"
+import { useOnce } from "@/lib/use-once"
 import {
   Check,
   X,
@@ -47,19 +49,17 @@ export default function VendorApprovals({ vendors }: { vendors: PendingVendor[] 
   const [rejectingId, setRejectingId] = useState<string | null>(null)
   const [reason, setReason] = useState("")
   const [busyId, setBusyId] = useState<string | null>(null)
+  const once = useOnce()
 
-  const review = async (id: string, action: "APPROVE" | "REJECT") => {
+  // One decision at a time (a double tap can't approve twice or approve + reject)
+  const review = (id: string, action: "APPROVE" | "REJECT") =>
+    once(async () => {
     setBusyId(id)
     try {
-      const res = await fetch(`/api/admin/vendors/${id}`, {
+      await apiFetch(`/api/admin/vendors/${id}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, reason: action === "REJECT" ? reason : undefined }),
+        json: { action, reason: action === "REJECT" ? reason : undefined },
       })
-      if (!res.ok) {
-        const data = await res.json().catch(() => null)
-        throw new Error(data?.error || t.couldNotUpdate)
-      }
 
       const vendor = items.find((v) => v.id === id)
       toast.success(
@@ -75,11 +75,11 @@ export default function VendorApprovals({ vendors }: { vendors: PendingVendor[] 
       setReason("")
       router.refresh()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t.somethingWrong)
+      toast.error(errorMessage(err))
     } finally {
       setBusyId(null)
     }
-  }
+    })
 
   return (
     <section className="rounded-xl border border-border bg-card">

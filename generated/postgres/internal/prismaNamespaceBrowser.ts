@@ -154,7 +154,9 @@ export const ServiceScalarFieldEnum = {
   maxOrder: 'maxOrder',
   leadTimeDays: 'leadTimeDays',
   addOns: 'addOns',
-  paymentDueDays: 'paymentDueDays'
+  paymentDueDays: 'paymentDueDays',
+  depositPercent: 'depositPercent',
+  depositDueDays: 'depositDueDays'
 } as const
 
 export type ServiceScalarFieldEnum = (typeof ServiceScalarFieldEnum)[keyof typeof ServiceScalarFieldEnum]
@@ -226,6 +228,13 @@ export const BookingScalarFieldEnum = {
   notes: 'notes',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
+  depositPercent: 'depositPercent',
+  depositAmount: 'depositAmount',
+  depositDueDays: 'depositDueDays',
+  depositDueAt: 'depositDueAt',
+  depositReceiptUrl: 'depositReceiptUrl',
+  depositSubmittedAt: 'depositSubmittedAt',
+  depositPaidAt: 'depositPaidAt',
   cancelledAt: 'cancelledAt',
   cancelledBy: 'cancelledBy',
   cancelReason: 'cancelReason',

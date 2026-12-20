@@ -32,6 +32,9 @@ export type BookingAvgAggregateOutputType = {
   maxAge: number | null
   budgetMin: number | null
   budgetMax: number | null
+  depositPercent: number | null
+  depositAmount: number | null
+  depositDueDays: number | null
   quantity: number | null
 }
 
@@ -42,6 +45,9 @@ export type BookingSumAggregateOutputType = {
   maxAge: number | null
   budgetMin: number | null
   budgetMax: number | null
+  depositPercent: number | null
+  depositAmount: number | null
+  depositDueDays: number | null
   quantity: number | null
 }
 
@@ -72,6 +78,13 @@ export type BookingMinAggregateOutputType = {
   notes: string | null
   createdAt: Date | null
   updatedAt: Date | null
+  depositPercent: number | null
+  depositAmount: number | null
+  depositDueDays: number | null
+  depositDueAt: Date | null
+  depositReceiptUrl: string | null
+  depositSubmittedAt: Date | null
+  depositPaidAt: Date | null
   cancelledAt: Date | null
   cancelledBy: string | null
   cancelReason: string | null
@@ -111,6 +124,13 @@ export type BookingMaxAggregateOutputType = {
   notes: string | null
   createdAt: Date | null
   updatedAt: Date | null
+  depositPercent: number | null
+  depositAmount: number | null
+  depositDueDays: number | null
+  depositDueAt: Date | null
+  depositReceiptUrl: string | null
+  depositSubmittedAt: Date | null
+  depositPaidAt: Date | null
   cancelledAt: Date | null
   cancelledBy: string | null
   cancelReason: string | null
@@ -150,6 +170,13 @@ export type BookingCountAggregateOutputType = {
   notes: number
   createdAt: number
   updatedAt: number
+  depositPercent: number
+  depositAmount: number
+  depositDueDays: number
+  depositDueAt: number
+  depositReceiptUrl: number
+  depositSubmittedAt: number
+  depositPaidAt: number
   cancelledAt: number
   cancelledBy: number
   cancelReason: number
@@ -172,6 +199,9 @@ export type BookingAvgAggregateInputType = {
   maxAge?: true
   budgetMin?: true
   budgetMax?: true
+  depositPercent?: true
+  depositAmount?: true
+  depositDueDays?: true
   quantity?: true
 }
 
@@ -182,6 +212,9 @@ export type BookingSumAggregateInputType = {
   maxAge?: true
   budgetMin?: true
   budgetMax?: true
+  depositPercent?: true
+  depositAmount?: true
+  depositDueDays?: true
   quantity?: true
 }
 
@@ -212,6 +245,13 @@ export type BookingMinAggregateInputType = {
   notes?: true
   createdAt?: true
   updatedAt?: true
+  depositPercent?: true
+  depositAmount?: true
+  depositDueDays?: true
+  depositDueAt?: true
+  depositReceiptUrl?: true
+  depositSubmittedAt?: true
+  depositPaidAt?: true
   cancelledAt?: true
   cancelledBy?: true
   cancelReason?: true
@@ -251,6 +291,13 @@ export type BookingMaxAggregateInputType = {
   notes?: true
   createdAt?: true
   updatedAt?: true
+  depositPercent?: true
+  depositAmount?: true
+  depositDueDays?: true
+  depositDueAt?: true
+  depositReceiptUrl?: true
+  depositSubmittedAt?: true
+  depositPaidAt?: true
   cancelledAt?: true
   cancelledBy?: true
   cancelReason?: true
@@ -290,6 +337,13 @@ export type BookingCountAggregateInputType = {
   notes?: true
   createdAt?: true
   updatedAt?: true
+  depositPercent?: true
+  depositAmount?: true
+  depositDueDays?: true
+  depositDueAt?: true
+  depositReceiptUrl?: true
+  depositSubmittedAt?: true
+  depositPaidAt?: true
   cancelledAt?: true
   cancelledBy?: true
   cancelReason?: true
@@ -417,6 +471,13 @@ export type BookingGroupByOutputType = {
   notes: string | null
   createdAt: Date
   updatedAt: Date
+  depositPercent: number | null
+  depositAmount: number | null
+  depositDueDays: number | null
+  depositDueAt: Date | null
+  depositReceiptUrl: string | null
+  depositSubmittedAt: Date | null
+  depositPaidAt: Date | null
   cancelledAt: Date | null
   cancelledBy: string | null
   cancelReason: string | null
@@ -480,6 +541,13 @@ export type BookingWhereInput = {
   notes?: Prisma.StringNullableFilter<"Booking"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Booking"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Booking"> | Date | string
+  depositPercent?: Prisma.IntNullableFilter<"Booking"> | number | null
+  depositAmount?: Prisma.FloatNullableFilter<"Booking"> | number | null
+  depositDueDays?: Prisma.IntNullableFilter<"Booking"> | number | null
+  depositDueAt?: Prisma.DateTimeNullableFilter<"Booking"> | Date | string | null
+  depositReceiptUrl?: Prisma.StringNullableFilter<"Booking"> | string | null
+  depositSubmittedAt?: Prisma.DateTimeNullableFilter<"Booking"> | Date | string | null
+  depositPaidAt?: Prisma.DateTimeNullableFilter<"Booking"> | Date | string | null
   cancelledAt?: Prisma.DateTimeNullableFilter<"Booking"> | Date | string | null
   cancelledBy?: Prisma.StringNullableFilter<"Booking"> | string | null
   cancelReason?: Prisma.StringNullableFilter<"Booking"> | string | null
@@ -531,6 +599,13 @@ export type BookingOrderByWithRelationInput = {
   notes?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  depositPercent?: Prisma.SortOrderInput | Prisma.SortOrder
+  depositAmount?: Prisma.SortOrderInput | Prisma.SortOrder
+  depositDueDays?: Prisma.SortOrderInput | Prisma.SortOrder
+  depositDueAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  depositReceiptUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  depositSubmittedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  depositPaidAt?: Prisma.SortOrderInput | Prisma.SortOrder
   cancelledAt?: Prisma.SortOrderInput | Prisma.SortOrder
   cancelledBy?: Prisma.SortOrderInput | Prisma.SortOrder
   cancelReason?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -585,6 +660,13 @@ export type BookingWhereUniqueInput = Prisma.AtLeast<{
   notes?: Prisma.StringNullableFilter<"Booking"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Booking"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Booking"> | Date | string
+  depositPercent?: Prisma.IntNullableFilter<"Booking"> | number | null
+  depositAmount?: Prisma.FloatNullableFilter<"Booking"> | number | null
+  depositDueDays?: Prisma.IntNullableFilter<"Booking"> | number | null
+  depositDueAt?: Prisma.DateTimeNullableFilter<"Booking"> | Date | string | null
+  depositReceiptUrl?: Prisma.StringNullableFilter<"Booking"> | string | null
+  depositSubmittedAt?: Prisma.DateTimeNullableFilter<"Booking"> | Date | string | null
+  depositPaidAt?: Prisma.DateTimeNullableFilter<"Booking"> | Date | string | null
   cancelledAt?: Prisma.DateTimeNullableFilter<"Booking"> | Date | string | null
   cancelledBy?: Prisma.StringNullableFilter<"Booking"> | string | null
   cancelReason?: Prisma.StringNullableFilter<"Booking"> | string | null
@@ -636,6 +718,13 @@ export type BookingOrderByWithAggregationInput = {
   notes?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  depositPercent?: Prisma.SortOrderInput | Prisma.SortOrder
+  depositAmount?: Prisma.SortOrderInput | Prisma.SortOrder
+  depositDueDays?: Prisma.SortOrderInput | Prisma.SortOrder
+  depositDueAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  depositReceiptUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  depositSubmittedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  depositPaidAt?: Prisma.SortOrderInput | Prisma.SortOrder
   cancelledAt?: Prisma.SortOrderInput | Prisma.SortOrder
   cancelledBy?: Prisma.SortOrderInput | Prisma.SortOrder
   cancelReason?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -684,6 +773,13 @@ export type BookingScalarWhereWithAggregatesInput = {
   notes?: Prisma.StringNullableWithAggregatesFilter<"Booking"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Booking"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Booking"> | Date | string
+  depositPercent?: Prisma.IntNullableWithAggregatesFilter<"Booking"> | number | null
+  depositAmount?: Prisma.FloatNullableWithAggregatesFilter<"Booking"> | number | null
+  depositDueDays?: Prisma.IntNullableWithAggregatesFilter<"Booking"> | number | null
+  depositDueAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Booking"> | Date | string | null
+  depositReceiptUrl?: Prisma.StringNullableWithAggregatesFilter<"Booking"> | string | null
+  depositSubmittedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Booking"> | Date | string | null
+  depositPaidAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Booking"> | Date | string | null
   cancelledAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Booking"> | Date | string | null
   cancelledBy?: Prisma.StringNullableWithAggregatesFilter<"Booking"> | string | null
   cancelReason?: Prisma.StringNullableWithAggregatesFilter<"Booking"> | string | null
@@ -719,6 +815,13 @@ export type BookingCreateInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  depositPercent?: number | null
+  depositAmount?: number | null
+  depositDueDays?: number | null
+  depositDueAt?: Date | string | null
+  depositReceiptUrl?: string | null
+  depositSubmittedAt?: Date | string | null
+  depositPaidAt?: Date | string | null
   cancelledAt?: Date | string | null
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -770,6 +873,13 @@ export type BookingUncheckedCreateInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  depositPercent?: number | null
+  depositAmount?: number | null
+  depositDueDays?: number | null
+  depositDueAt?: Date | string | null
+  depositReceiptUrl?: string | null
+  depositSubmittedAt?: Date | string | null
+  depositPaidAt?: Date | string | null
   cancelledAt?: Date | string | null
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -811,6 +921,13 @@ export type BookingUpdateInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  depositPercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositAmount?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  depositDueDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  depositSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositPaidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -862,6 +979,13 @@ export type BookingUncheckedUpdateInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  depositPercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositAmount?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  depositDueDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  depositSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositPaidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -908,6 +1032,13 @@ export type BookingCreateManyInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  depositPercent?: number | null
+  depositAmount?: number | null
+  depositDueDays?: number | null
+  depositDueAt?: Date | string | null
+  depositReceiptUrl?: string | null
+  depositSubmittedAt?: Date | string | null
+  depositPaidAt?: Date | string | null
   cancelledAt?: Date | string | null
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -943,6 +1074,13 @@ export type BookingUpdateManyMutationInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  depositPercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositAmount?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  depositDueDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  depositSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositPaidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -983,6 +1121,13 @@ export type BookingUncheckedUpdateManyInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  depositPercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositAmount?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  depositDueDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  depositSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositPaidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1033,6 +1178,13 @@ export type BookingCountOrderByAggregateInput = {
   notes?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  depositPercent?: Prisma.SortOrder
+  depositAmount?: Prisma.SortOrder
+  depositDueDays?: Prisma.SortOrder
+  depositDueAt?: Prisma.SortOrder
+  depositReceiptUrl?: Prisma.SortOrder
+  depositSubmittedAt?: Prisma.SortOrder
+  depositPaidAt?: Prisma.SortOrder
   cancelledAt?: Prisma.SortOrder
   cancelledBy?: Prisma.SortOrder
   cancelReason?: Prisma.SortOrder
@@ -1053,6 +1205,9 @@ export type BookingAvgOrderByAggregateInput = {
   maxAge?: Prisma.SortOrder
   budgetMin?: Prisma.SortOrder
   budgetMax?: Prisma.SortOrder
+  depositPercent?: Prisma.SortOrder
+  depositAmount?: Prisma.SortOrder
+  depositDueDays?: Prisma.SortOrder
   quantity?: Prisma.SortOrder
 }
 
@@ -1083,6 +1238,13 @@ export type BookingMaxOrderByAggregateInput = {
   notes?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  depositPercent?: Prisma.SortOrder
+  depositAmount?: Prisma.SortOrder
+  depositDueDays?: Prisma.SortOrder
+  depositDueAt?: Prisma.SortOrder
+  depositReceiptUrl?: Prisma.SortOrder
+  depositSubmittedAt?: Prisma.SortOrder
+  depositPaidAt?: Prisma.SortOrder
   cancelledAt?: Prisma.SortOrder
   cancelledBy?: Prisma.SortOrder
   cancelReason?: Prisma.SortOrder
@@ -1122,6 +1284,13 @@ export type BookingMinOrderByAggregateInput = {
   notes?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  depositPercent?: Prisma.SortOrder
+  depositAmount?: Prisma.SortOrder
+  depositDueDays?: Prisma.SortOrder
+  depositDueAt?: Prisma.SortOrder
+  depositReceiptUrl?: Prisma.SortOrder
+  depositSubmittedAt?: Prisma.SortOrder
+  depositPaidAt?: Prisma.SortOrder
   cancelledAt?: Prisma.SortOrder
   cancelledBy?: Prisma.SortOrder
   cancelReason?: Prisma.SortOrder
@@ -1141,6 +1310,9 @@ export type BookingSumOrderByAggregateInput = {
   maxAge?: Prisma.SortOrder
   budgetMin?: Prisma.SortOrder
   budgetMax?: Prisma.SortOrder
+  depositPercent?: Prisma.SortOrder
+  depositAmount?: Prisma.SortOrder
+  depositDueDays?: Prisma.SortOrder
   quantity?: Prisma.SortOrder
 }
 
@@ -1476,6 +1648,13 @@ export type BookingCreateWithoutOrganizerInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  depositPercent?: number | null
+  depositAmount?: number | null
+  depositDueDays?: number | null
+  depositDueAt?: Date | string | null
+  depositReceiptUrl?: string | null
+  depositSubmittedAt?: Date | string | null
+  depositPaidAt?: Date | string | null
   cancelledAt?: Date | string | null
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -1525,6 +1704,13 @@ export type BookingUncheckedCreateWithoutOrganizerInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  depositPercent?: number | null
+  depositAmount?: number | null
+  depositDueDays?: number | null
+  depositDueAt?: Date | string | null
+  depositReceiptUrl?: string | null
+  depositSubmittedAt?: Date | string | null
+  depositPaidAt?: Date | string | null
   cancelledAt?: Date | string | null
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -1600,6 +1786,13 @@ export type BookingScalarWhereInput = {
   notes?: Prisma.StringNullableFilter<"Booking"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Booking"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Booking"> | Date | string
+  depositPercent?: Prisma.IntNullableFilter<"Booking"> | number | null
+  depositAmount?: Prisma.FloatNullableFilter<"Booking"> | number | null
+  depositDueDays?: Prisma.IntNullableFilter<"Booking"> | number | null
+  depositDueAt?: Prisma.DateTimeNullableFilter<"Booking"> | Date | string | null
+  depositReceiptUrl?: Prisma.StringNullableFilter<"Booking"> | string | null
+  depositSubmittedAt?: Prisma.DateTimeNullableFilter<"Booking"> | Date | string | null
+  depositPaidAt?: Prisma.DateTimeNullableFilter<"Booking"> | Date | string | null
   cancelledAt?: Prisma.DateTimeNullableFilter<"Booking"> | Date | string | null
   cancelledBy?: Prisma.StringNullableFilter<"Booking"> | string | null
   cancelReason?: Prisma.StringNullableFilter<"Booking"> | string | null
@@ -1635,6 +1828,13 @@ export type BookingCreateWithoutVendorInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  depositPercent?: number | null
+  depositAmount?: number | null
+  depositDueDays?: number | null
+  depositDueAt?: Date | string | null
+  depositReceiptUrl?: string | null
+  depositSubmittedAt?: Date | string | null
+  depositPaidAt?: Date | string | null
   cancelledAt?: Date | string | null
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -1684,6 +1884,13 @@ export type BookingUncheckedCreateWithoutVendorInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  depositPercent?: number | null
+  depositAmount?: number | null
+  depositDueDays?: number | null
+  depositDueAt?: Date | string | null
+  depositReceiptUrl?: string | null
+  depositSubmittedAt?: Date | string | null
+  depositPaidAt?: Date | string | null
   cancelledAt?: Date | string | null
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -1751,6 +1958,13 @@ export type BookingCreateWithoutServiceInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  depositPercent?: number | null
+  depositAmount?: number | null
+  depositDueDays?: number | null
+  depositDueAt?: Date | string | null
+  depositReceiptUrl?: string | null
+  depositSubmittedAt?: Date | string | null
+  depositPaidAt?: Date | string | null
   cancelledAt?: Date | string | null
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -1800,6 +2014,13 @@ export type BookingUncheckedCreateWithoutServiceInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  depositPercent?: number | null
+  depositAmount?: number | null
+  depositDueDays?: number | null
+  depositDueAt?: Date | string | null
+  depositReceiptUrl?: string | null
+  depositSubmittedAt?: Date | string | null
+  depositPaidAt?: Date | string | null
   cancelledAt?: Date | string | null
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -1867,6 +2088,13 @@ export type BookingCreateWithoutPackageInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  depositPercent?: number | null
+  depositAmount?: number | null
+  depositDueDays?: number | null
+  depositDueAt?: Date | string | null
+  depositReceiptUrl?: string | null
+  depositSubmittedAt?: Date | string | null
+  depositPaidAt?: Date | string | null
   cancelledAt?: Date | string | null
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -1916,6 +2144,13 @@ export type BookingUncheckedCreateWithoutPackageInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  depositPercent?: number | null
+  depositAmount?: number | null
+  depositDueDays?: number | null
+  depositDueAt?: Date | string | null
+  depositReceiptUrl?: string | null
+  depositSubmittedAt?: Date | string | null
+  depositPaidAt?: Date | string | null
   cancelledAt?: Date | string | null
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -1983,6 +2218,13 @@ export type BookingCreateWithoutEventInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  depositPercent?: number | null
+  depositAmount?: number | null
+  depositDueDays?: number | null
+  depositDueAt?: Date | string | null
+  depositReceiptUrl?: string | null
+  depositSubmittedAt?: Date | string | null
+  depositPaidAt?: Date | string | null
   cancelledAt?: Date | string | null
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -2032,6 +2274,13 @@ export type BookingUncheckedCreateWithoutEventInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  depositPercent?: number | null
+  depositAmount?: number | null
+  depositDueDays?: number | null
+  depositDueAt?: Date | string | null
+  depositReceiptUrl?: string | null
+  depositSubmittedAt?: Date | string | null
+  depositPaidAt?: Date | string | null
   cancelledAt?: Date | string | null
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -2099,6 +2348,13 @@ export type BookingCreateWithoutQuotesInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  depositPercent?: number | null
+  depositAmount?: number | null
+  depositDueDays?: number | null
+  depositDueAt?: Date | string | null
+  depositReceiptUrl?: string | null
+  depositSubmittedAt?: Date | string | null
+  depositPaidAt?: Date | string | null
   cancelledAt?: Date | string | null
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -2149,6 +2405,13 @@ export type BookingUncheckedCreateWithoutQuotesInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  depositPercent?: number | null
+  depositAmount?: number | null
+  depositDueDays?: number | null
+  depositDueAt?: Date | string | null
+  depositReceiptUrl?: string | null
+  depositSubmittedAt?: Date | string | null
+  depositPaidAt?: Date | string | null
   cancelledAt?: Date | string | null
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -2205,6 +2468,13 @@ export type BookingUpdateWithoutQuotesInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  depositPercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositAmount?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  depositDueDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  depositSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositPaidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2255,6 +2525,13 @@ export type BookingUncheckedUpdateWithoutQuotesInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  depositPercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositAmount?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  depositDueDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  depositSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositPaidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2295,6 +2572,13 @@ export type BookingCreateWithoutPaymentsInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  depositPercent?: number | null
+  depositAmount?: number | null
+  depositDueDays?: number | null
+  depositDueAt?: Date | string | null
+  depositReceiptUrl?: string | null
+  depositSubmittedAt?: Date | string | null
+  depositPaidAt?: Date | string | null
   cancelledAt?: Date | string | null
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -2345,6 +2629,13 @@ export type BookingUncheckedCreateWithoutPaymentsInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  depositPercent?: number | null
+  depositAmount?: number | null
+  depositDueDays?: number | null
+  depositDueAt?: Date | string | null
+  depositReceiptUrl?: string | null
+  depositSubmittedAt?: Date | string | null
+  depositPaidAt?: Date | string | null
   cancelledAt?: Date | string | null
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -2401,6 +2692,13 @@ export type BookingUpdateWithoutPaymentsInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  depositPercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositAmount?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  depositDueDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  depositSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositPaidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2451,6 +2749,13 @@ export type BookingUncheckedUpdateWithoutPaymentsInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  depositPercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositAmount?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  depositDueDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  depositSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositPaidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2491,6 +2796,13 @@ export type BookingCreateWithoutReviewInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  depositPercent?: number | null
+  depositAmount?: number | null
+  depositDueDays?: number | null
+  depositDueAt?: Date | string | null
+  depositReceiptUrl?: string | null
+  depositSubmittedAt?: Date | string | null
+  depositPaidAt?: Date | string | null
   cancelledAt?: Date | string | null
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -2541,6 +2853,13 @@ export type BookingUncheckedCreateWithoutReviewInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  depositPercent?: number | null
+  depositAmount?: number | null
+  depositDueDays?: number | null
+  depositDueAt?: Date | string | null
+  depositReceiptUrl?: string | null
+  depositSubmittedAt?: Date | string | null
+  depositPaidAt?: Date | string | null
   cancelledAt?: Date | string | null
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -2597,6 +2916,13 @@ export type BookingUpdateWithoutReviewInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  depositPercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositAmount?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  depositDueDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  depositSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositPaidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2647,6 +2973,13 @@ export type BookingUncheckedUpdateWithoutReviewInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  depositPercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositAmount?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  depositDueDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  depositSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositPaidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2687,6 +3020,13 @@ export type BookingCreateWithoutMessagesInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  depositPercent?: number | null
+  depositAmount?: number | null
+  depositDueDays?: number | null
+  depositDueAt?: Date | string | null
+  depositReceiptUrl?: string | null
+  depositSubmittedAt?: Date | string | null
+  depositPaidAt?: Date | string | null
   cancelledAt?: Date | string | null
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -2737,6 +3077,13 @@ export type BookingUncheckedCreateWithoutMessagesInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  depositPercent?: number | null
+  depositAmount?: number | null
+  depositDueDays?: number | null
+  depositDueAt?: Date | string | null
+  depositReceiptUrl?: string | null
+  depositSubmittedAt?: Date | string | null
+  depositPaidAt?: Date | string | null
   cancelledAt?: Date | string | null
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -2793,6 +3140,13 @@ export type BookingUpdateWithoutMessagesInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  depositPercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositAmount?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  depositDueDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  depositSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositPaidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2843,6 +3197,13 @@ export type BookingUncheckedUpdateWithoutMessagesInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  depositPercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositAmount?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  depositDueDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  depositSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositPaidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2883,6 +3244,13 @@ export type BookingCreateWithoutNotificationsInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  depositPercent?: number | null
+  depositAmount?: number | null
+  depositDueDays?: number | null
+  depositDueAt?: Date | string | null
+  depositReceiptUrl?: string | null
+  depositSubmittedAt?: Date | string | null
+  depositPaidAt?: Date | string | null
   cancelledAt?: Date | string | null
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -2933,6 +3301,13 @@ export type BookingUncheckedCreateWithoutNotificationsInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  depositPercent?: number | null
+  depositAmount?: number | null
+  depositDueDays?: number | null
+  depositDueAt?: Date | string | null
+  depositReceiptUrl?: string | null
+  depositSubmittedAt?: Date | string | null
+  depositPaidAt?: Date | string | null
   cancelledAt?: Date | string | null
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -2989,6 +3364,13 @@ export type BookingUpdateWithoutNotificationsInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  depositPercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositAmount?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  depositDueDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  depositSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositPaidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3039,6 +3421,13 @@ export type BookingUncheckedUpdateWithoutNotificationsInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  depositPercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositAmount?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  depositDueDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  depositSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositPaidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3079,6 +3468,13 @@ export type BookingCreateWithoutChatQuotationsInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  depositPercent?: number | null
+  depositAmount?: number | null
+  depositDueDays?: number | null
+  depositDueAt?: Date | string | null
+  depositReceiptUrl?: string | null
+  depositSubmittedAt?: Date | string | null
+  depositPaidAt?: Date | string | null
   cancelledAt?: Date | string | null
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -3129,6 +3525,13 @@ export type BookingUncheckedCreateWithoutChatQuotationsInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  depositPercent?: number | null
+  depositAmount?: number | null
+  depositDueDays?: number | null
+  depositDueAt?: Date | string | null
+  depositReceiptUrl?: string | null
+  depositSubmittedAt?: Date | string | null
+  depositPaidAt?: Date | string | null
   cancelledAt?: Date | string | null
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -3185,6 +3588,13 @@ export type BookingUpdateWithoutChatQuotationsInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  depositPercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositAmount?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  depositDueDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  depositSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositPaidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3235,6 +3645,13 @@ export type BookingUncheckedUpdateWithoutChatQuotationsInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  depositPercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositAmount?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  depositDueDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  depositSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositPaidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3279,6 +3696,13 @@ export type BookingCreateManyOrganizerInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  depositPercent?: number | null
+  depositAmount?: number | null
+  depositDueDays?: number | null
+  depositDueAt?: Date | string | null
+  depositReceiptUrl?: string | null
+  depositSubmittedAt?: Date | string | null
+  depositPaidAt?: Date | string | null
   cancelledAt?: Date | string | null
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -3314,6 +3738,13 @@ export type BookingUpdateWithoutOrganizerInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  depositPercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositAmount?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  depositDueDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  depositSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositPaidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3363,6 +3794,13 @@ export type BookingUncheckedUpdateWithoutOrganizerInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  depositPercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositAmount?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  depositDueDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  depositSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositPaidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3408,6 +3846,13 @@ export type BookingUncheckedUpdateManyWithoutOrganizerInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  depositPercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositAmount?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  depositDueDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  depositSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositPaidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3447,6 +3892,13 @@ export type BookingCreateManyVendorInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  depositPercent?: number | null
+  depositAmount?: number | null
+  depositDueDays?: number | null
+  depositDueAt?: Date | string | null
+  depositReceiptUrl?: string | null
+  depositSubmittedAt?: Date | string | null
+  depositPaidAt?: Date | string | null
   cancelledAt?: Date | string | null
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -3482,6 +3934,13 @@ export type BookingUpdateWithoutVendorInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  depositPercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositAmount?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  depositDueDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  depositSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositPaidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3531,6 +3990,13 @@ export type BookingUncheckedUpdateWithoutVendorInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  depositPercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositAmount?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  depositDueDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  depositSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositPaidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3576,6 +4042,13 @@ export type BookingUncheckedUpdateManyWithoutVendorInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  depositPercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositAmount?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  depositDueDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  depositSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositPaidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3615,6 +4088,13 @@ export type BookingCreateManyServiceInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  depositPercent?: number | null
+  depositAmount?: number | null
+  depositDueDays?: number | null
+  depositDueAt?: Date | string | null
+  depositReceiptUrl?: string | null
+  depositSubmittedAt?: Date | string | null
+  depositPaidAt?: Date | string | null
   cancelledAt?: Date | string | null
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -3650,6 +4130,13 @@ export type BookingUpdateWithoutServiceInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  depositPercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositAmount?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  depositDueDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  depositSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositPaidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3699,6 +4186,13 @@ export type BookingUncheckedUpdateWithoutServiceInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  depositPercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositAmount?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  depositDueDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  depositSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositPaidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3744,6 +4238,13 @@ export type BookingUncheckedUpdateManyWithoutServiceInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  depositPercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositAmount?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  depositDueDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  depositSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositPaidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3783,6 +4284,13 @@ export type BookingCreateManyPackageInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  depositPercent?: number | null
+  depositAmount?: number | null
+  depositDueDays?: number | null
+  depositDueAt?: Date | string | null
+  depositReceiptUrl?: string | null
+  depositSubmittedAt?: Date | string | null
+  depositPaidAt?: Date | string | null
   cancelledAt?: Date | string | null
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -3818,6 +4326,13 @@ export type BookingUpdateWithoutPackageInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  depositPercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositAmount?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  depositDueDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  depositSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositPaidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3867,6 +4382,13 @@ export type BookingUncheckedUpdateWithoutPackageInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  depositPercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositAmount?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  depositDueDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  depositSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositPaidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3912,6 +4434,13 @@ export type BookingUncheckedUpdateManyWithoutPackageInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  depositPercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositAmount?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  depositDueDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  depositSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositPaidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3951,6 +4480,13 @@ export type BookingCreateManyEventInput = {
   notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  depositPercent?: number | null
+  depositAmount?: number | null
+  depositDueDays?: number | null
+  depositDueAt?: Date | string | null
+  depositReceiptUrl?: string | null
+  depositSubmittedAt?: Date | string | null
+  depositPaidAt?: Date | string | null
   cancelledAt?: Date | string | null
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -3986,6 +4522,13 @@ export type BookingUpdateWithoutEventInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  depositPercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositAmount?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  depositDueDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  depositSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositPaidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4035,6 +4578,13 @@ export type BookingUncheckedUpdateWithoutEventInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  depositPercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositAmount?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  depositDueDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  depositSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositPaidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4080,6 +4630,13 @@ export type BookingUncheckedUpdateManyWithoutEventInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  depositPercent?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositAmount?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  depositDueDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  depositDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositReceiptUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  depositSubmittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  depositPaidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4187,6 +4744,13 @@ export type BookingSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   notes?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  depositPercent?: boolean
+  depositAmount?: boolean
+  depositDueDays?: boolean
+  depositDueAt?: boolean
+  depositReceiptUrl?: boolean
+  depositSubmittedAt?: boolean
+  depositPaidAt?: boolean
   cancelledAt?: boolean
   cancelledBy?: boolean
   cancelReason?: boolean
@@ -4239,6 +4803,13 @@ export type BookingSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   notes?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  depositPercent?: boolean
+  depositAmount?: boolean
+  depositDueDays?: boolean
+  depositDueAt?: boolean
+  depositReceiptUrl?: boolean
+  depositSubmittedAt?: boolean
+  depositPaidAt?: boolean
   cancelledAt?: boolean
   cancelledBy?: boolean
   cancelReason?: boolean
@@ -4284,6 +4855,13 @@ export type BookingSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   notes?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  depositPercent?: boolean
+  depositAmount?: boolean
+  depositDueDays?: boolean
+  depositDueAt?: boolean
+  depositReceiptUrl?: boolean
+  depositSubmittedAt?: boolean
+  depositPaidAt?: boolean
   cancelledAt?: boolean
   cancelledBy?: boolean
   cancelReason?: boolean
@@ -4329,6 +4907,13 @@ export type BookingSelectScalar = {
   notes?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  depositPercent?: boolean
+  depositAmount?: boolean
+  depositDueDays?: boolean
+  depositDueAt?: boolean
+  depositReceiptUrl?: boolean
+  depositSubmittedAt?: boolean
+  depositPaidAt?: boolean
   cancelledAt?: boolean
   cancelledBy?: boolean
   cancelReason?: boolean
@@ -4342,7 +4927,7 @@ export type BookingSelectScalar = {
   organizerCompletedAt?: boolean
 }
 
-export type BookingOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "eventId" | "vendorId" | "organizerId" | "packageId" | "serviceId" | "status" | "date" | "price" | "location" | "guests" | "startTime" | "endTime" | "minAge" | "maxAge" | "venueType" | "venueAccess" | "budgetMin" | "budgetMax" | "specialRequests" | "vendorProvidedAt" | "organizerConfirmedAt" | "organizerDisputedAt" | "notes" | "createdAt" | "updatedAt" | "cancelledAt" | "cancelledBy" | "cancelReason" | "quantity" | "addOns" | "paymentDueAt" | "paymentReceiptUrl" | "paymentSubmittedAt" | "paymentVerifiedAt" | "vendorCompletedAt" | "organizerCompletedAt", ExtArgs["result"]["booking"]>
+export type BookingOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "eventId" | "vendorId" | "organizerId" | "packageId" | "serviceId" | "status" | "date" | "price" | "location" | "guests" | "startTime" | "endTime" | "minAge" | "maxAge" | "venueType" | "venueAccess" | "budgetMin" | "budgetMax" | "specialRequests" | "vendorProvidedAt" | "organizerConfirmedAt" | "organizerDisputedAt" | "notes" | "createdAt" | "updatedAt" | "depositPercent" | "depositAmount" | "depositDueDays" | "depositDueAt" | "depositReceiptUrl" | "depositSubmittedAt" | "depositPaidAt" | "cancelledAt" | "cancelledBy" | "cancelReason" | "quantity" | "addOns" | "paymentDueAt" | "paymentReceiptUrl" | "paymentSubmittedAt" | "paymentVerifiedAt" | "vendorCompletedAt" | "organizerCompletedAt", ExtArgs["result"]["booking"]>
 export type BookingInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   event?: boolean | Prisma.EventDefaultArgs<ExtArgs>
   vendor?: boolean | Prisma.VendorProfileDefaultArgs<ExtArgs>
@@ -4414,6 +4999,13 @@ export type $BookingPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     notes: string | null
     createdAt: Date
     updatedAt: Date
+    depositPercent: number | null
+    depositAmount: number | null
+    depositDueDays: number | null
+    depositDueAt: Date | null
+    depositReceiptUrl: string | null
+    depositSubmittedAt: Date | null
+    depositPaidAt: Date | null
     cancelledAt: Date | null
     cancelledBy: string | null
     cancelReason: string | null
@@ -4885,6 +5477,13 @@ export interface BookingFieldRefs {
   readonly notes: Prisma.FieldRef<"Booking", 'String'>
   readonly createdAt: Prisma.FieldRef<"Booking", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Booking", 'DateTime'>
+  readonly depositPercent: Prisma.FieldRef<"Booking", 'Int'>
+  readonly depositAmount: Prisma.FieldRef<"Booking", 'Float'>
+  readonly depositDueDays: Prisma.FieldRef<"Booking", 'Int'>
+  readonly depositDueAt: Prisma.FieldRef<"Booking", 'DateTime'>
+  readonly depositReceiptUrl: Prisma.FieldRef<"Booking", 'String'>
+  readonly depositSubmittedAt: Prisma.FieldRef<"Booking", 'DateTime'>
+  readonly depositPaidAt: Prisma.FieldRef<"Booking", 'DateTime'>
   readonly cancelledAt: Prisma.FieldRef<"Booking", 'DateTime'>
   readonly cancelledBy: Prisma.FieldRef<"Booking", 'String'>
   readonly cancelReason: Prisma.FieldRef<"Booking", 'String'>

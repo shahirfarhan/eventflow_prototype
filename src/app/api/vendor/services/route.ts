@@ -36,6 +36,9 @@ const serviceSchema = z
     leadTimeDays: optionalCount.optional(),
     // Planner must pay this many days before the event (0 / empty = no deadline)
     paymentDueDays: optionalCount.optional(),
+    // Deposit: % of the total (empty = no deposit), due within N days of accepting
+    depositPercent: optionalCount.optional(),
+    depositDueDays: optionalCount.optional(),
   })
   .refine(
     (d) => d.minGuests == null || d.maxGuests == null || d.minGuests <= d.maxGuests,
@@ -44,7 +47,11 @@ const serviceSchema = z
   .refine(
     (d) => d.minOrder == null || d.maxOrder == null || d.minOrder <= d.maxOrder,
     { message: "Minimum order can't be more than maximum order", path: ["minOrder"] }
-  );
+  )
+  .refine((d) => d.depositPercent == null || d.depositPercent <= 90, {
+    message: "A deposit can be at most 90%",
+    path: ["depositPercent"],
+  });
 
 export async function GET(req: Request) {
   const session = await auth();
@@ -115,6 +122,8 @@ export async function POST(req: Request) {
         maxOrder: data.maxOrder ?? null,
         leadTimeDays: data.leadTimeDays || null,
         paymentDueDays: data.paymentDueDays || null,
+        depositPercent: data.depositPercent || null,
+        depositDueDays: data.depositPercent ? data.depositDueDays || 3 : null,
         addOns: addOns.length ? addOns : undefined,
       },
     });

@@ -18,6 +18,8 @@ import { TermsDialog } from '@/components/terms-dialog'
 import { PasswordChecklist } from '@/components/password-checklist'
 import { passwordSchema } from '@/lib/password-rules'
 import { BUSINESS_TYPES } from '@/lib/business-types'
+import { apiFetch, ApiError, errorMessage } from '@/lib/api-fetch'
+import { useOnce } from '@/lib/use-once'
 
 
 const MALAYSIAN_STATES = [
@@ -97,6 +99,8 @@ function SelectBox({ children }: { children: React.ReactNode }) {
 
 export default function RegisterForm() {
   const [isLoading, setIsLoading] = useState(false)
+  // A double tap must never send two sign-ups
+  const once = useOnce()
   const [termsOpen, setTermsOpen] = useState(false)
   const [submitted, setSubmitted] = useState<{
     name: string
@@ -138,28 +142,24 @@ export default function RegisterForm() {
   const selectedRole = watch('role')
   const isVendor = selectedRole === 'VENDOR'
 
-  const onSubmit = async (data: RegisterFormValues) => {
+  const onSubmit = (data: RegisterFormValues) =>
+    once(async () => {
     setIsLoading(true)
     setEmailTaken(null)
     try {
-      const response = await fetch('/api/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
-      })
-
-      const result = await response.json().catch(() => null)
-
-      // Email already has an account: show it on the email field instead of a toast
-      if (response.status === 409 || result?.code === 'EMAIL_TAKEN') {
-        setEmailTaken({ email: data.email, verified: result?.verified !== false })
-        setError('email', { type: 'server', message: 'An account with this email already exists.' })
-        document.getElementById('email')?.focus()
-        return
-      }
-
-      if (!response.ok) {
-        throw new Error(result?.error || 'Registration failed')
+      let result: any
+      try {
+        result = await apiFetch('/api/auth/register', { method: 'POST', json: data })
+      } catch (e) {
+        // Email already has an account: show it on the email field instead of a toast
+        const r = e instanceof ApiError ? (e.data as any) : null
+        if ((e instanceof ApiError && e.status === 409) || r?.code === 'EMAIL_TAKEN') {
+          setEmailTaken({ email: data.email, verified: r?.verified !== false })
+          setError('email', { type: 'server', message: 'An account with this email already exists.' })
+          document.getElementById('email')?.focus()
+          return
+        }
+        throw e
       }
 
       // Every new account must verify its email; vendors also wait for admin approval
@@ -170,11 +170,11 @@ export default function RegisterForm() {
         emailSent: result?.emailSent !== false,
       })
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Something went wrong')
+      toast.error(errorMessage(error))
     } finally {
       setIsLoading(false)
     }
-  }
+    })
 
   if (submitted) {
     return (

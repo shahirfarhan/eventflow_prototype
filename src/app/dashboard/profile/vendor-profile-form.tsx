@@ -3,6 +3,8 @@
 import { useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
+import { apiFetch, errorMessage } from "@/lib/api-fetch"
+import { useOnce } from "@/lib/use-once"
 import {
   ImagePlus,
   Loader2,
@@ -51,12 +53,7 @@ async function uploadImage(file: File) {
   }
   const form = new FormData()
   form.append("file", file)
-  const res = await fetch("/api/upload", { method: "POST", body: form })
-  if (!res.ok) {
-    const text = await res.text().catch(() => "")
-    throw new Error(text || "Failed to upload image")
-  }
-  const json = await res.json()
+  const json = await apiFetch("/api/upload", { method: "POST", body: form, timeoutMs: 60000 })
   if (!json?.url) throw new Error("Upload succeeded but no URL returned")
   return json.url as string
 }
@@ -121,6 +118,7 @@ export default function VendorProfileForm({
   const photoInput = useRef<HTMLInputElement>(null)
   const qrInput = useRef<HTMLInputElement>(null)
   const [qrUploading, setQrUploading] = useState(false)
+  const once = useOnce()
 
   const emailChanged =
     values.email.trim().toLowerCase() !== savedEmail.trim().toLowerCase()
@@ -166,7 +164,7 @@ export default function VendorProfileForm({
             : { ...v, photos: [...v.photos, url] }
         )
       } catch (err) {
-        toast.error(`${file.name}: ${(err as Error).message}`)
+        toast.error(`${file.name}: ${errorMessage(err)}`)
       } finally {
         setUploading((n) => n - 1)
       }
@@ -185,7 +183,7 @@ export default function VendorProfileForm({
       set("paymentQrUrl", url)
       toast.success("QR uploaded. Save changes to keep it.")
     } catch (err) {
-      toast.error((err as Error).message)
+      toast.error(errorMessage(err))
     } finally {
       setQrUploading(false)
     }
@@ -231,12 +229,12 @@ export default function VendorProfileForm({
       return
     }
 
+    await once(async () => {
     setSaving(true)
     try {
-      const res = await fetch("/api/vendor/profile", {
+      const json = await apiFetch("/api/vendor/profile", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+        json: {
           ...values,
           photos: undefined,
           paymentQrUrl: values.paymentQrUrl || null,
@@ -244,10 +242,8 @@ export default function VendorProfileForm({
           imageUrl: values.photos[0] ?? null,
           galleryImages: values.photos.slice(1),
           currentPassword: emailChanged ? currentPassword : undefined,
-        }),
+        },
       })
-      const json = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(json?.error || "Could not save your profile")
 
       // Show the cleaned-up links the server saved (e.g. "@shop" → full link)
       const p = json.profile
@@ -282,11 +278,12 @@ export default function VendorProfileForm({
       toast.success("Profile saved")
       router.refresh()
     } catch (err) {
-      setError((err as Error).message)
-      toast.error((err as Error).message)
+      setError(errorMessage(err))
+      toast.error(errorMessage(err))
     } finally {
       setSaving(false)
     }
+    })
   }
 
   return (

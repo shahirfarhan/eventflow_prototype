@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Bell,
@@ -17,6 +17,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { usePoll } from "@/lib/use-poll";
 import {
   differenceInCalendarDays,
   differenceInHours,
@@ -36,7 +37,8 @@ type Notification = {
   createdAt: string;
 };
 
-const POLL_MS = 15000;
+/** Every 30s while the tab is open; paused while hidden or offline, slower after failures */
+const POLL_MS = 30000;
 
 /** Where tapping a booking notification goes. /dashboard/bookings works for vendors and planners. */
 const BOOKINGS_HREF = "/dashboard/bookings";
@@ -86,36 +88,26 @@ export function NotificationBell() {
   const [loading, setLoading] = useState(false);
   const [loadedOnce, setLoadedOnce] = useState(false);
 
-  const loadNotifications = useCallback(async () => {
+  /** Returns false when the check failed, so the poller waits longer before the next one */
+  const loadNotifications = useCallback(async (): Promise<boolean> => {
     setLoading(true);
     try {
       const res = await fetch("/api/notifications", { cache: "no-store" });
-      if (!res.ok) return;
+      if (!res.ok) return false;
       const data = await res.json();
       setNotifications(data.notifications ?? []);
       setLoadedOnce(true);
+      return true;
     } catch {
       // Background check failed (offline, server restarting…): keep the last list, try again later
+      return false;
     } finally {
       setLoading(false);
     }
   }, []);
 
-  useEffect(() => {
-    void loadNotifications();
-    const id = setInterval(() => {
-      // Don't poll while the tab is in the background
-      if (document.visibilityState === "visible") void loadNotifications();
-    }, POLL_MS);
-    const onVisible = () => {
-      if (document.visibilityState === "visible") void loadNotifications();
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      clearInterval(id);
-      document.removeEventListener("visibilitychange", onVisible);
-    };
-  }, [loadNotifications]);
+  // Check now, then every 30s while the tab is visible (catches up when you come back)
+  usePoll(loadNotifications, POLL_MS);
 
   const unread = notifications.filter((n) => !n.readAt);
   const unreadCount = unread.length;

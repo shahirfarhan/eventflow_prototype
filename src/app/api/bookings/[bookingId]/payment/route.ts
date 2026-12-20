@@ -3,10 +3,13 @@ import { revalidatePath } from "next/cache"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { notifyPaymentMade } from "@/lib/booking-notify"
+import { paymentStage } from "@/lib/deposit"
 
 /**
  * POST /api/bookings/:id/payment   { receiptUrl: string }
  * The planner has paid the vendor's QR and uploads the receipt.
+ * With a deposit: the first receipt is the DEPOSIT, the next one the BALANCE.
+ * Without: one FULL payment, as before.
  * ACCEPTED → PAYMENT_PENDING (the vendor then checks the receipt and verifies).
  */
 export async function POST(
@@ -34,7 +37,7 @@ export async function POST(
   // Only the planner who owns the event can pay for it
   const booking = await prisma.booking.findFirst({
     where: { id: bookingId, event: { organizerId: userId } },
-    select: { id: true, status: true },
+    select: { id: true, status: true, price: true, depositAmount: true, depositPaidAt: true },
   })
   if (!booking) return NextResponse.json({ error: "Booking not found" }, { status: 404 })
 
@@ -50,19 +53,21 @@ export async function POST(
     )
   }
 
+  const { part } = paymentStage(booking)
+  const now = new Date()
+
   const updated = await prisma.booking.update({
     where: { id: booking.id },
-    data: {
-      status: "PAYMENT_PENDING",
-      paymentReceiptUrl: receiptUrl,
-      paymentSubmittedAt: new Date(),
-    },
+    data:
+      part === "DEPOSIT"
+        ? { status: "PAYMENT_PENDING", depositReceiptUrl: receiptUrl, depositSubmittedAt: now }
+        : { status: "PAYMENT_PENDING", paymentReceiptUrl: receiptUrl, paymentSubmittedAt: now },
     select: { id: true, status: true },
   })
 
   // Tell the vendor a receipt is waiting for them to check
-  await notifyPaymentMade(booking.id)
+  await notifyPaymentMade(booking.id, part ?? "FULL")
 
   revalidatePath("/dashboard/bookings")
-  return NextResponse.json({ ok: true, booking: updated })
+  return NextResponse.json({ ok: true, booking: updated, part })
 }

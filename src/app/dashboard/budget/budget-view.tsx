@@ -17,6 +17,8 @@ import {
   X,
 } from "lucide-react"
 import { getDictionary, type Locale } from "@/lib/i18n"
+import { apiFetch, errorMessage } from "@/lib/api-fetch"
+import { useOnce } from "@/lib/use-once"
 
 /* ================================================================
    Types (built on the server in page.tsx)
@@ -78,6 +80,7 @@ export default function BudgetView({ data, locale = "en" }: { data: BudgetData; 
   const [budgetOpen, setBudgetOpen] = useState(false)
   const [expenseOpen, setExpenseOpen] = useState(false)
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const once = useOnce()
 
   const { total, paid, booked } = data
   const bookedNotPaid = Math.max(0, booked - paid)
@@ -89,21 +92,21 @@ export default function BudgetView({ data, locale = "en" }: { data: BudgetData; 
   const paidPct = Math.min(100, (paid / base) * 100)
   const bookedPct = Math.min(100 - paidPct, (bookedNotPaid / base) * 100)
 
-  const deleteExpense = async (id: string) => {
-    if (!confirm(t.confirmDelete)) return
-    setDeletingId(id)
-    try {
-      const res = await fetch(`/api/budget/${data.eventId}/expenses/${id}`, { method: "DELETE" })
-      const json = await res.json().catch(() => null)
-      if (!res.ok) throw new Error(json?.error || t.somethingWrong)
-      toast.success(t.expenseDeleted)
-      router.refresh()
-    } catch (e: any) {
-      toast.error(e?.message || t.somethingWrong)
-    } finally {
-      setDeletingId(null)
-    }
-  }
+  // One removal at a time
+  const deleteExpense = (id: string) =>
+    once(async () => {
+      if (!confirm(t.confirmDelete)) return
+      setDeletingId(id)
+      try {
+        await apiFetch(`/api/budget/${data.eventId}/expenses/${id}`, { method: "DELETE" })
+        toast.success(t.expenseDeleted)
+        router.refresh()
+      } catch (e) {
+        toast.error(errorMessage(e))
+      } finally {
+        setDeletingId(null)
+      }
+    })
 
   return (
     <div>
@@ -358,7 +361,7 @@ export default function BudgetView({ data, locale = "en" }: { data: BudgetData; 
                       <button
                         type="button"
                         onClick={() => deleteExpense(e.id)}
-                        disabled={deletingId === e.id}
+                        disabled={deletingId !== null}
                         aria-label={t.deleteExpense}
                         className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-red-600"
                       >
@@ -629,6 +632,7 @@ function EditBudgetDialog({
       .map((r) => ({ name: r.name, planned: r.planned > 0 ? String(r.planned) : "" }))
   )
   const [saving, setSaving] = useState(false)
+  const once = useOnce()
 
   // Only the app's categories, minus the ones already picked
   const available = data.categoryOptions.filter((c) => !picked.some((p) => p.name === c))
@@ -643,29 +647,28 @@ function EditBudgetDialog({
   const sum = picked.reduce((s, p) => s + (Number(p.planned) || 0), 0)
   const totalNum = Number(total) || 0
 
-  const save = async () => {
-    setSaving(true)
-    try {
-      const res = await fetch(`/api/budget/${data.eventId}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          total: total === "" ? null : Number(total),
-          // Only the picked categories are kept; anything removed is deleted
-          categories: picked.map((p) => ({ name: p.name, planned: Number(p.planned) || 0 })),
-        }),
-      })
-      const json = await res.json().catch(() => null)
-      if (!res.ok) throw new Error(json?.error || t.somethingWrong)
-      toast.success(t.saved)
-      onSaved()
-      onClose()
-    } catch (e: any) {
-      toast.error(e?.message || t.somethingWrong)
-    } finally {
-      setSaving(false)
-    }
-  }
+  // Closes only once saved; on failure it stays open with their changes to retry
+  const save = () =>
+    once(async () => {
+      setSaving(true)
+      try {
+        await apiFetch(`/api/budget/${data.eventId}`, {
+          method: "PUT",
+          json: {
+            total: total === "" ? null : Number(total),
+            // Only the picked categories are kept; anything removed is deleted
+            categories: picked.map((p) => ({ name: p.name, planned: Number(p.planned) || 0 })),
+          },
+        })
+        toast.success(t.saved)
+        onSaved()
+        onClose()
+      } catch (e) {
+        toast.error(errorMessage(e))
+      } finally {
+        setSaving(false)
+      }
+    })
 
   return (
     <Modal
@@ -779,6 +782,7 @@ function AddExpenseDialog({
   const [uploading, setUploading] = useState(false)
   const [saving, setSaving] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
+  const once = useOnce()
 
   const upload = async (file: File) => {
     if (!file.type.startsWith("image/") && file.type !== "application/pdf") {
@@ -793,40 +797,38 @@ function AddExpenseDialog({
     try {
       const form = new FormData()
       form.append("file", file)
-      const res = await fetch("/api/upload", { method: "POST", body: form })
-      const json = await res.json().catch(() => null)
-      if (!res.ok || !json?.url) throw new Error(t.somethingWrong)
+      const json = await apiFetch("/api/upload", { method: "POST", body: form, timeoutMs: 60000 })
+      if (!json?.url) throw new Error(t.somethingWrong)
       setReceiptUrl(json.url)
-    } catch (e: any) {
-      toast.error(e?.message || t.somethingWrong)
+    } catch (e) {
+      toast.error(errorMessage(e))
     } finally {
       setUploading(false)
     }
   }
 
-  const save = async () => {
-    if (!name.trim() || !(Number(amount) > 0)) {
-      toast.error(t.fillNameAmount)
-      return
-    }
-    setSaving(true)
-    try {
-      const res = await fetch(`/api/budget/${data.eventId}/expenses`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, category, amount: Number(amount), receiptUrl }),
-      })
-      const json = await res.json().catch(() => null)
-      if (!res.ok) throw new Error(json?.error || t.somethingWrong)
-      toast.success(t.expenseAdded)
-      onSaved()
-      onClose()
-    } catch (e: any) {
-      toast.error(e?.message || t.somethingWrong)
-    } finally {
-      setSaving(false)
-    }
-  }
+  // One tap = one expense (no duplicates on a slow connection)
+  const save = () =>
+    once(async () => {
+      if (!name.trim() || !(Number(amount) > 0)) {
+        toast.error(t.fillNameAmount)
+        return
+      }
+      setSaving(true)
+      try {
+        await apiFetch(`/api/budget/${data.eventId}/expenses`, {
+          method: "POST",
+          json: { name, category, amount: Number(amount), receiptUrl },
+        })
+        toast.success(t.expenseAdded)
+        onSaved()
+        onClose()
+      } catch (e) {
+        toast.error(errorMessage(e))
+      } finally {
+        setSaving(false)
+      }
+    })
 
   return (
     <Modal
@@ -835,7 +837,7 @@ function AddExpenseDialog({
       busy={saving || uploading}
       footer={
         <>
-          <button type="button" className={btnSecondary} onClick={onClose} disabled={saving}>
+          <button type="button" className={btnSecondary} onClick={onClose} disabled={saving || uploading}>
             {t.cancel}
           </button>
           <button type="button" className={btnPrimary} onClick={save} disabled={saving || uploading}>
@@ -906,6 +908,7 @@ function AddExpenseDialog({
               <button
                 type="button"
                 onClick={() => setReceiptUrl(null)}
+                disabled={saving}
                 aria-label={t.deleteExpense}
                 className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent"
               >

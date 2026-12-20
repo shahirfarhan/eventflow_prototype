@@ -35,6 +35,9 @@ const serviceSchema = z
     leadTimeDays: optionalCount,
     // Planner must pay this many days before the event (0 / empty = no deadline)
     paymentDueDays: optionalCount,
+    // Deposit: % of the total (empty = no deposit), due within N days of accepting
+    depositPercent: optionalCount,
+    depositDueDays: optionalCount,
     // Photo links in display order (first = cover)
     images: z.array(z.string().trim().min(1).max(2000)).max(20),
   })
@@ -46,7 +49,11 @@ const serviceSchema = z
   .refine(
     (d) => d.minOrder == null || d.maxOrder == null || d.minOrder <= d.maxOrder,
     { message: "Minimum order can't be more than maximum order", path: ["minOrder"] }
-  );
+  )
+  .refine((d) => d.depositPercent == null || d.depositPercent <= 90, {
+    message: "A deposit can be at most 90%",
+    path: ["depositPercent"],
+  });
 
 async function findOwnedService(serviceId: string, userId: string) {
   return prisma.service.findFirst({
@@ -104,6 +111,10 @@ export async function PUT(
           ...(data.maxOrder !== undefined && { maxOrder: data.maxOrder }),
           ...(data.leadTimeDays !== undefined && { leadTimeDays: data.leadTimeDays || null }),
           ...(data.paymentDueDays !== undefined && { paymentDueDays: data.paymentDueDays || null }),
+          ...(data.depositPercent !== undefined && {
+            depositPercent: data.depositPercent || null,
+            depositDueDays: data.depositPercent ? data.depositDueDays || 3 : null,
+          }),
           // An empty list means the vendor removed all add-ons
           ...(addOns !== undefined && { addOns: addOns as any }),
         },

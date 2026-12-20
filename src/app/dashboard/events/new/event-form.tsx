@@ -32,6 +32,8 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import MalaysiaPlaceAutocomplete from "@/components/address-autocomplete";
+import { apiFetch, errorMessage } from "@/lib/api-fetch";
+import { useOnce } from "@/lib/use-once";
 
 interface EventFormProps {
   defaultReturnTo?: string | null
@@ -81,6 +83,7 @@ export default function EventForm({
   const eventNamePrefill = searchParams.get("prefillName") || "";
 
   const [isLoading, setIsLoading] = useState(false);
+  const once = useOnce();
   const [isSuccess, setIsSuccess] = useState(false);
   const [createdEventId, setCreatedEventId] = useState<string | null>(null);
   const [savedEventId, setSavedEventId] = useState<string | null>(null);
@@ -169,19 +172,20 @@ export default function EventForm({
         toast.error("Please fix the highlighted errors");
         return;
       }
-      setIsLoading(true);
-
       const budNum = budget === "" ? 0 : Number(budget);
 
+      // One save only. Stays locked after success while the event page opens,
+      // so a second tap can't create the same event twice.
+      await once(async () => {
+      setIsLoading(true);
       try {
-        const res = await fetch(
+        const saved = await apiFetch(
           event?.id
             ? `/api/organizer/events/${event.id}`
             : "/api/organizer/events",
           {
             method: event?.id ? "PUT" : "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
+            json: {
               title: title.trim(),
               date,
               startTime: startTime || null,
@@ -197,18 +201,11 @@ export default function EventForm({
               venueType: venueType || null,
               venueAccess: venueAccess || null,
               notes,
-            }),
+            },
           });
-        if (!res.ok) {
-          const text = await res.text().catch(() => "");
-          throw new Error(
-            text || (isEditing ? "Failed to update event" : "Failed to create event")
-          );
-        }
 
         // The API should return the saved event (e.g. { id: "...", ... }).
         // When editing, fall back to the existing id in case PUT returns nothing.
-        const saved = await res.json().catch(() => null);
         const savedId: string | null = saved?.id ?? event?.id ?? null;
         setSavedEventId(savedId);
 
@@ -216,10 +213,11 @@ export default function EventForm({
         router.push(`/dashboard/events/${savedId}`);
         router.refresh();
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : "Something went wrong");
-      } finally {
+        toast.error(errorMessage(err));
         setIsLoading(false);
+        throw err; // unlock so they can try again
       }
+      }, { keepLockedOnSuccess: true }).catch(() => undefined);
     };
 
   if (isSuccess) {

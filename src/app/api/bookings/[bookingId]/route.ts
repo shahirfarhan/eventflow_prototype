@@ -2,6 +2,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { depositDueFromNow } from "@/lib/deposit";
 import {
   notifyPlannerBookingAccepted,
   notifyPlannerBookingRejected,
@@ -92,9 +93,15 @@ export async function PUT(
     const previousStatus = booking.status;
     const statusChanged = previousStatus !== data.status;
 
+    // When the vendor accepts, the deposit clock starts (e.g. "pay within 3 days")
+    const depositDueAt =
+      data.status === "ACCEPTED" && statusChanged && (booking as any).depositAmount
+        ? depositDueFromNow((booking as any).depositDueDays ?? 3)
+        : undefined;
+
     const updatedBooking = await prisma.booking.update({
       where: { id: bookingId },
-      data: { status: data.status },
+      data: { status: data.status, ...(depositDueAt ? { depositDueAt } : {}) },
     });
 
     if (data.status === "PAID" && statusChanged) {

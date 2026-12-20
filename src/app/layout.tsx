@@ -4,6 +4,7 @@ import { SiteHeader } from "@/components/site-header"
 import { SessionProvider } from "@/components/session-provider"
 import { LocaleProvider } from "@/components/locale-provider"
 import { getLocale } from "@/lib/i18n-server"
+import { OfflineBanner } from "@/components/offline-banner"
 
 const SITE = (process.env.NEXT_PUBLIC_SITE_URL || 'https://gaffersapp.com').replace(/\/$/, '')
 const TITLE = 'Gaffers — Find every vendor for your event'
@@ -108,6 +109,7 @@ export default async function RootLayout({
   return (
     <html lang={locale}>
       <body className="antialiased">
+        <OfflineBanner />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd).replace(/</g, '\\u003c') }}

@@ -16,6 +16,7 @@ import {
   Clock,
   Home,
   Info,
+  Loader2,
   LockKeyhole,
   MapPin,
   Minus,
@@ -32,6 +33,8 @@ import { Textarea } from "@/components/ui/textarea";
 import BookingDatePicker from "./booking-date-picker";
 import {
   checkBookingLimits,
+  checkGuestCapacity,
+  guestCapacityLabel,
   earliestDateKey,
   leadTimeText,
   paymentDueKey,
@@ -41,6 +44,9 @@ import {
 } from "@/lib/service-limits";
 import MalaysiaPlaceAutocomplete from "@/components/address-autocomplete";
 import { parseAddOns } from "@/lib/add-ons";
+import { depositFor, roundRM } from "@/lib/deposit";
+import { apiFetch, errorMessage } from "@/lib/api-fetch";
+import { useOnce } from "@/lib/use-once";
 
 interface BookingFormProps {
   vendor: any;
@@ -169,6 +175,7 @@ export default function BookingForm({ vendor, selectedService, userEvents }: Boo
   const [step, setStep] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const once = useOnce();
 
   const [selectedEventId, setSelectedEventId] = useState<string>("");
   const [location, setLocation] = useState("");
@@ -186,9 +193,14 @@ export default function BookingForm({ vendor, selectedService, userEvents }: Boo
   const unit = orderUnit(selectedService?.pricingModel); // guests / hours / days / units / null
   const range = orderRange(selectedService ?? {});
   const rangeText = orderRangeLabel(selectedService ?? {});
+  // Guest limit for services not charged per guest (e.g. a photo booth for up to 200 guests)
+  const capacityText = guestCapacityLabel(selectedService ?? {});
   const leadDays: number = Number(selectedService?.leadTimeDays) || 0;
   // How long before the event this vendor wants to be paid (0 = no deadline)
   const payDays: number = Number(selectedService?.paymentDueDays) || 0;
+  // Deposit set by the vendor on this service (0 = none)
+  const depositPct: number = Number(selectedService?.depositPercent) || 0;
+  const depositDays: number = Number(selectedService?.depositDueDays) || 3;
   // Fixed-price services with limits (e.g. 2–10 air coolers) and per-day services ask "how many?"
   const askQuantity = unit === "days" || (unit === "units" && (range.min != null || range.max != null));
   const [quantity, setQuantity] = useState<number | string>(() => (askQuantity ? range.min ?? 1 : ""));
@@ -253,6 +265,8 @@ export default function BookingForm({ vendor, selectedService, userEvents }: Boo
   // Total = service + any add-ons picked (null until the service amount is known)
   const totalAmount: number | null = serviceAmount !== null ? serviceAmount + addOnTotal : null;
   const shownTotal = totalAmount ?? basePrice;
+  const depositAmt = depositPct ? depositFor(shownTotal, depositPct) : 0;
+  const balanceAmt = roundRM(Math.max(0, shownTotal - depositAmt));
 
   const applyEventToForm = (ev: any) => {
     if (!ev) return;
@@ -324,11 +338,16 @@ export default function BookingForm({ vendor, selectedService, userEvents }: Boo
       if (aMax !== null && (isNaN(aMax) || !Number.isInteger(aMax) || aMax < 0 || aMax > 100)) e.maxAge = "Max age must be 0–100";
       if (aMin !== null && aMax !== null && aMax < aMin + 2) e.maxAge = "Max age must be at least 2 years greater than min age";
       if (model === "PER_PAX" && (guests === "" || Number(guests) < 1)) e.guests = "Add your guest count to work out the price";
+      // Hourly / daily / fixed services can still have a guest limit
+      if (!e.guests && unit !== "guests") {
+        const capErr = checkGuestCapacity(selectedService ?? {}, guests === "" ? null : Number(guests));
+        if (capErr) e.guests = capErr;
+      }
       // Guests / units / days must be within the vendor's min/max
       if (!e.guests && (unit === "guests" || askQuantity)) {
         const err = checkBookingLimits(
           { ...selectedService, leadTimeDays: null },
-          { guests: guests === "" ? null : Number(guests), quantity: qty },
+          { guests: unit === "guests" && guests !== "" ? Number(guests) : null, quantity: qty },
         );
         if (err) e[unit === "guests" ? "guests" : "quantity"] = err;
       }
@@ -375,7 +394,6 @@ export default function BookingForm({ vendor, selectedService, userEvents }: Boo
       }
     }
 
-    setIsLoading(true);
     const formData = new FormData(e.currentTarget);
     const aMin = minAge === "" ? null : Number(minAge);
     const aMax = maxAge === "" ? null : Number(maxAge);
@@ -404,26 +422,25 @@ export default function BookingForm({ vendor, selectedService, userEvents }: Boo
       price: totalAmount ?? selectedService?.basePrice,
     };
 
-    try {
-      const response = await fetch("/api/bookings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
-      });
-      if (!response.ok) {
-        // Show the server's reason (e.g. "This vendor takes 50–300 guests.")
-        const json = await response.json().catch(() => null);
-        throw new Error(json?.error || "Something went wrong. Please try again.");
-      }
-
-      toast.success("Booking request sent!");
-      setIsSuccess(true);
-      router.refresh();
-    } catch (err: any) {
-      toast.error(err?.message || "Something went wrong. Please try again.");
-    } finally {
-      setIsLoading(false);
-    }
+    // One request only, however many times Send is tapped. After it's sent the
+    // form is replaced by the "Request sent!" screen, so it stays locked.
+    await once(
+      async () => {
+        setIsLoading(true);
+        try {
+          // Shows the server's reason (e.g. "This vendor takes 50–300 guests.")
+          await apiFetch("/api/bookings", { method: "POST", json: data });
+          toast.success("Booking request sent!");
+          setIsSuccess(true);
+          router.refresh();
+        } catch (err) {
+          toast.error(errorMessage(err));
+          setIsLoading(false);
+          throw err; // unlock so they can try again
+        }
+      },
+      { keepLockedOnSuccess: true },
+    ).catch(() => undefined);
   };
 
   /* ---------- Sent ---------- */
@@ -764,12 +781,24 @@ export default function BookingForm({ vendor, selectedService, userEvents }: Boo
         <div style={{ display: step === 2 ? "grid" : "none", gridTemplateColumns: "minmax(0, 1fr)", gap: 16 }}>
           <Panel>
             <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 16 }}>
-              <SectionLabel>Guests</SectionLabel>
+              <div className="flex items-center justify-between gap-3">
+                <SectionLabel>Guests</SectionLabel>
+                {/* Only per-guest pricing needs a guest count; otherwise it just helps the vendor prepare */}
+                {model !== "PER_PAX" && (
+                  <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+                    Optional
+                  </span>
+                )}
+              </div>
               <div className="flex items-center justify-between gap-4">
                 <div>
                   <p className="font-medium">Estimated guest count</p>
-                  {model === "PER_PAX" && (
+                  {model === "PER_PAX" ? (
                     <p className="text-xs text-muted-foreground">Priced at {rm(basePrice)} per guest</p>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">
+                      Doesn&apos;t change the price. Helps the vendor prepare.
+                    </p>
                   )}
                 </div>
                 <div className="flex items-center gap-2">
@@ -805,6 +834,9 @@ export default function BookingForm({ vendor, selectedService, userEvents }: Boo
               </div>
               {unit === "guests" && rangeText && !errors.guests && (
                 <p className="text-xs text-muted-foreground">This vendor takes {rangeText}.</p>
+              )}
+              {unit !== "guests" && capacityText && !errors.guests && (
+                <p className="text-xs text-muted-foreground">This vendor can serve {capacityText}.</p>
               )}
               <FieldError msg={errors.guests} />
 
@@ -1102,11 +1134,65 @@ export default function BookingForm({ vendor, selectedService, userEvents }: Boo
                 <span className="font-semibold">Estimated total</span>
                 <span className="text-xl font-bold text-primary">{rm(shownTotal)}</span>
               </div>
+              {depositPct > 0 && (
+                <>
+                  <div className="flex justify-between gap-4 text-sm">
+                    <span className="text-muted-foreground">Deposit ({depositPct}%) · pay first</span>
+                    <span className="font-semibold">{rm(depositAmt)}</span>
+                  </div>
+                  <div className="flex justify-between gap-4 text-sm">
+                    <span className="text-muted-foreground">Remaining balance · pay later</span>
+                    <span className="font-medium">{rm(balanceAmt)}</span>
+                  </div>
+                </>
+              )}
             </div>
           </Panel>
 
-          {/* PAYMENT DEADLINE (set by the vendor on this service; not shown on the vendor page) */}
-          {payDays > 0 && (() => {
+          {/* PAYMENT PLAN with a deposit (set by the vendor on this service; not on the vendor page) */}
+          {depositPct > 0 && (() => {
+            const dueKey = reviewDate ? paymentDueKey(reviewDate, payDays) : null;
+            const dueLabel = dueKey ? shortDate(`${dueKey}T12:00:00`) : null;
+            const steps = [
+              {
+                title: `Deposit · ${depositPct}%`,
+                amount: depositAmt,
+                when: `Within ${depositDays} ${depositDays === 1 ? "day" : "days"} after ${vendor.businessName} accepts`,
+              },
+              {
+                title: "Remaining balance",
+                amount: balanceAmt,
+                when: dueLabel
+                  ? `By ${dueLabel} (${leadTimeText(payDays)} before the event)`
+                  : "Before the event",
+              },
+            ];
+            return (
+              <div className="rounded-2xl border border-amber-200 bg-amber-50 text-amber-950" style={{ padding: 16 }}>
+                <p className="font-semibold">This vendor requires a {depositPct}% deposit</p>
+                <p className="mt-0.5 text-sm text-amber-900">
+                  You&apos;ll pay in two parts, both after {vendor.businessName} accepts your request.
+                </p>
+                <ol style={{ marginTop: 12, display: "grid", gap: 10 }}>
+                  {steps.map((st, i) => (
+                    <li key={st.title} className="flex items-start gap-3 rounded-xl bg-white/70" style={{ padding: 12 }}>
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-500 text-xs font-bold text-white">
+                        {i + 1}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-semibold text-foreground">{st.title}</p>
+                        <p className="text-xs text-muted-foreground">{st.when}</p>
+                      </div>
+                      <span className="shrink-0 font-bold text-foreground">{rm(st.amount)}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            );
+          })()}
+
+          {/* PAYMENT DEADLINE without a deposit (set by the vendor on this service; not on the vendor page) */}
+          {depositPct === 0 && payDays > 0 && (() => {
             const dueKey = reviewDate ? paymentDueKey(reviewDate, payDays) : null;
             const dueLabel = dueKey ? shortDate(`${dueKey}T12:00:00`) : null;
             const todayKey = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kuala_Lumpur" });
@@ -1139,7 +1225,9 @@ export default function BookingForm({ vendor, selectedService, userEvents }: Boo
               <SectionLabel>What happens next</SectionLabel>
               {[
                 `${vendor.businessName} reviews your request and confirms availability.`,
-                "Once they accept, you pay using their payment QR and upload your receipt.",
+                depositPct > 0
+                  ? `Once they accept, pay the ${depositPct}% deposit (${rm(depositAmt)}) within ${depositDays} ${depositDays === 1 ? "day" : "days"}, then the balance before the event. You pay by their payment QR and upload the receipt each time.`
+                  : "Once they accept, you pay using their payment QR and upload your receipt.",
                 "After the event, you and the vendor both mark the booking complete.",
               ].map((line, i) => (
                 <div key={i} className="flex items-start gap-3 text-sm">
@@ -1184,7 +1272,7 @@ export default function BookingForm({ vendor, selectedService, userEvents }: Boo
         </div>
 
         {step > 0 ? (
-          <Button type="button" variant="outline" className="h-11 shrink-0 px-3" onClick={back}>
+          <Button type="button" variant="outline" className="h-11 shrink-0 px-3" onClick={back} disabled={isLoading}>
             <ArrowLeft className="h-4 w-4" />
             <span className="sr-only sm:not-sr-only sm:ml-1">Back</span>
           </Button>
@@ -1199,7 +1287,10 @@ export default function BookingForm({ vendor, selectedService, userEvents }: Boo
         {isLast ? (
           <Button key="submit" type="submit" className="h-11 shrink-0 px-4" disabled={isLoading || upcomingCount === 0}>
             {isLoading ? (
-              "Sending..."
+              <>
+                <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                Sending…
+              </>
             ) : (
               <>
                 {/* Shorter label on phones so the price fits */}

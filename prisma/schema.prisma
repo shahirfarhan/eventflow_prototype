@@ -158,6 +158,9 @@ model Service {
   addOns   Json?   // [{ id, name, price }] — optional extras planners can pick
   paymentDueDays Int?       // planner must pay this many days before the event (empty = no deadline)
 
+  depositPercent  Int?       // e.g. 10 = 10% deposit; empty = no deposit needed
+  depositDueDays  Int?       // deposit must be paid within this many days of the vendor accepting
+
 
   // Relationships
   packages          Package[]
@@ -247,6 +250,14 @@ model Booking {
   notes         String?
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
+
+  depositPercent     Int?       // copied from the service when booked
+  depositAmount      Float?     // RM amount of the deposit
+  depositDueDays     Int?
+  depositDueAt       DateTime?  // set when the vendor accepts
+  depositReceiptUrl  String?
+  depositSubmittedAt DateTime?
+  depositPaidAt      DateTime?  // vendor verified the deposit
 
   cancelledAt   DateTime?
   cancelledBy   String?   // "VENDOR" or "ORGANIZER"

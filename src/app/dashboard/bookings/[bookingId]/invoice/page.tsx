@@ -75,6 +75,10 @@ export default async function InvoicePage({ params }: { params: Promise<{ bookin
       addOns: true, // extras picked, with the prices at booking time
       organizerId: true,
       paymentVerifiedAt: true,
+      // Deposit (only set when the service required one)
+      depositPercent: true,
+      depositAmount: true,
+      depositPaidAt: true,
       vendorCompletedAt: true,
       organizerCompletedAt: true,
       event: {
@@ -125,6 +129,10 @@ export default async function InvoicePage({ params }: { params: Promise<{ bookin
 
   /* ---------- Numbers ---------- */
   const total = Number(booking.price ?? 0)
+  // Deposit + balance split (only when a deposit was paid)
+  const depositAmt = booking.depositPaidAt ? Number(booking.depositAmount ?? 0) : 0
+  const balanceAmt = Math.max(0, Math.round((total - depositAmt) * 100) / 100)
+  const amountPaid = (booking.paymentVerifiedAt ? balanceAmt : 0) + depositAmt
   // The booking price includes add-ons; split them out into their own lines
   const addOnLines = parseAddOns(booking.addOns)
   const addOnSum = addOnLines.reduce((s, a) => s + a.price, 0)
@@ -278,7 +286,12 @@ export default async function InvoicePage({ params }: { params: Promise<{ bookin
             <div style={label}>Details</div>
             <div>Issued: {day(completedAt)}</div>
             <div>Booking: {bookingRef}</div>
-            {booking.paymentVerifiedAt && <div>Paid: {day(booking.paymentVerifiedAt)}</div>}
+            {depositAmt > 0 && <div>Deposit paid: {day(booking.depositPaidAt)}</div>}
+            {booking.paymentVerifiedAt && (
+              <div>
+                {depositAmt > 0 ? "Balance paid" : "Paid"}: {day(booking.paymentVerifiedAt)}
+              </div>
+            )}
           </div>
         </div>
 
@@ -310,7 +323,8 @@ export default async function InvoicePage({ params }: { params: Promise<{ bookin
             </div>
           )}
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontWeight: 700, fontSize: 15 }}>{booking.event?.title ?? "Event"}</div>
+            <div style={{ fontWeight: 700, fontSize: 15 }}>{/* Event names are private to the planner; the vendor sees the service */}
+              {isVendor ? booking.service?.name ?? booking.package?.name ?? "Event" : booking.event?.title ?? "Event"}</div>
             {eventLine && <div style={{ color: "#6b645c", fontSize: 12 }}>{eventLine}</div>}
           </div>
         </div>
@@ -363,10 +377,17 @@ export default async function InvoicePage({ params }: { params: Promise<{ bookin
             <Row k="Subtotal" v={money(total)} />
             <div style={{ borderTop: "1px solid #ece7df", margin: "8px 0" }} />
             <Row k="Total" v={money(total)} bold />
+            {depositAmt > 0 && (
+              <Row
+                k={`Deposit${booking.depositPercent ? ` (${booking.depositPercent}%)` : ""} · ${day(booking.depositPaidAt)}`}
+                v={`− ${money(depositAmt)}`}
+                color="#2f6b4a"
+              />
+            )}
             {booking.paymentVerifiedAt && (
               <Row
-                k={`Paid · ${day(booking.paymentVerifiedAt)}`}
-                v={`− ${money(total)}`}
+                k={`${depositAmt > 0 ? "Balance paid" : "Paid"} · ${day(booking.paymentVerifiedAt)}`}
+                v={`− ${money(depositAmt > 0 ? balanceAmt : total)}`}
                 color="#2f6b4a"
               />
             )}
@@ -383,7 +404,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ bookin
             >
               <span style={{ fontWeight: 700 }}>Balance due</span>
               <span style={{ fontSize: 22, fontWeight: 800 }}>
-                {money(booking.paymentVerifiedAt ? 0 : total)}
+                {money(Math.max(0, total - amountPaid))}
               </span>
             </div>
           </div>
