@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma"
 import VendorProfileForm from "./vendor-profile-form"
 import { DashboardHeader, buttonSecondary } from "@/components/dashboard/ui"
 import { DashboardNav } from "@/components/dashboard/dashboard-nav"
+import { pendingRequestCount } from "@/lib/pending-requests"
 
 const DEFAULT_CATEGORIES = [
   "Venue",
@@ -47,11 +48,8 @@ export default async function VendorProfileSettingsPage() {
   const isNew = !profile
 
   // Keeps the red badge on the Bookings tab, same as the other dashboard pages
-  const pendingCount = profile
-    ? await prisma.booking.count({
-        where: { vendorId: profile.id, status: "PENDING" },
-      })
-    : 0
+    // Same count as every other dashboard page (upcoming requests only)
+  const pendingCount = profile ? await pendingRequestCount(profile.id) : 0
 
   const categories = Array.from(
     new Set([...DEFAULT_CATEGORIES, ...categoryRows.map((r) => r.category).filter(Boolean)])

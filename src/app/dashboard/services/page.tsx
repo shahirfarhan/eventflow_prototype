@@ -6,6 +6,7 @@ import ServicesList from "./services-list";
 import Link from "next/link";
 import { DashboardHeader, buttonPrimary } from "@/components/dashboard/ui";
 import { DashboardNav } from "@/components/dashboard/dashboard-nav";
+import { pendingRequestCount } from "@/lib/pending-requests"
 
 const serviceInclude = {
   // In the order the vendor chose, so the first photo is the cover
@@ -87,10 +88,8 @@ export default async function VendorServicesPage() {
       include: serviceInclude,
       orderBy: { createdAt: "desc" },
     }),
-    // Keeps the red badge on the Bookings tab, same as the other dashboard pages
-    prisma.booking.count({
-      where: { vendorId: vendor.id, status: "PENDING" },
-    }),
+    // Same count as every other dashboard page (upcoming requests only)
+    pendingRequestCount(vendor.id),
   ]);
 
   return (
