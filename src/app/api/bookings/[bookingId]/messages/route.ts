@@ -21,14 +21,17 @@ const imageUrlSchema = z
     }
   );
 
-const createSchema = z.object({
-  content: z.string().max(5000).default(""),
-  imageUrl: z.union([
-    imageUrlSchema,
-    z.literal("").transform(() => undefined as undefined | string),
-    z.undefined(),
-  ]),
-});
+  const createSchema = z.object({
+    content: z.string().max(5000).default(""),
+    // Optional: text-only messages don't send an image at all
+    imageUrl: z
+      .union([
+        imageUrlSchema,
+        z.literal("").transform(() => undefined as undefined | string),
+      ])
+      .nullable()
+      .optional(),
+  });
 
 export async function GET(
   req: Request,

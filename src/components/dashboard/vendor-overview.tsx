@@ -87,16 +87,7 @@ const attentionTones: Record<AttentionItem["tone"], string> = {
   neutral: "bg-muted text-muted-foreground",
 }
 
-export function AttentionCard({
-  items,
-  locale,
-  emptyDescription,
-}: {
-  items: AttentionItem[]
-  locale?: Locale
-  /** Planners get their own empty-state text */
-  emptyDescription?: string
-}) {
+export function AttentionCard({ items, locale }: { items: AttentionItem[]; locale?: Locale }) {
   const t = dict(locale)
   return (
     <div className="min-w-0 lg:col-span-2">
@@ -118,7 +109,7 @@ export function AttentionCard({
             <EmptyState
               icon={<CalendarCheck className="h-5 w-5" />}
               title={t.allCaughtUp}
-              description={emptyDescription ?? t.allCaughtUpDesc}
+              description={t.allCaughtUpDesc}
             />
           </div>
         ) : (
@@ -212,8 +203,9 @@ export function UpNextCard({ booking, locale }: { booking?: VendorBooking; local
       <BookingChatDialog
         bookingId={booking.id}
         peerId={booking.organizer.id}
-        title={t.plannerChat(name)}
+        title={name}
         description={chatDescription(booking, t)}
+        contextServiceName={booking.service?.name}
         trigger={trigger}
       />
     ) : null
@@ -492,8 +484,9 @@ export function UpcomingBookingsTable({
                             <BookingChatDialog
                               bookingId={b.id}
                               peerId={b.organizer.id}
-                              title={t.plannerChat(name)}
+                              title={name}
                               description={chatDescription(b, t)}
+                              contextServiceName={b.service?.name}
                               trigger={
                                 <button
                                   type="button"

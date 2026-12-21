@@ -1289,7 +1289,11 @@ function BookingDetail({
           bookingId={booking.id}
           // Must be the other person's USER id (booking.vendor.id is the vendor profile id)
           peerUserId={isVendor ? booking.organizer?.id : booking.vendor.userId}
-          fallbackTitle={isVendor ? t.plannerChat(planner) : booking.vendor.businessName}
+          // Just the other person's name, like the inbox
+          fallbackTitle={isVendor ? planner : booking.vendor.businessName}
+          // The chat shows "Enquiry about <service>" for this booking
+          serviceName={name}
+          vendorName={booking.vendor?.businessName}
           fallbackDescription={chatDescription}
           className={buttonSecondary}
           disabled={busy}

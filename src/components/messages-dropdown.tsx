@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import { MessageSquare, RefreshCw, MessagesSquare } from "lucide-react";
 import {
   Popover,
@@ -82,15 +83,16 @@ function shortTime(iso: string) {
   return format(d, "d MMM yy");
 }
 
-function contextLine(t: Thread) {
-  return [t.eventTitle, t.serviceName ?? t.contextServiceName]
+/** Event names are private to planners, so vendors only see the service */
+function contextLine(t: Thread, isVendor: boolean) {
+  return [isVendor ? null : t.eventTitle, t.serviceName ?? t.contextServiceName]
     .filter(Boolean)
     .join(", ");
 }
 
-function chatDescriptionFor(t: Thread) {
+function chatDescriptionFor(t: Thread, isVendor: boolean) {
   const pieces: string[] = [];
-  if (t.eventTitle) pieces.push(t.eventTitle);
+  if (t.eventTitle && !isVendor) pieces.push(t.eventTitle);
   if (t.serviceName) pieces.push(t.serviceName);
   if (!pieces.length && t.contextServiceName) pieces.push(t.contextServiceName);
   return pieces.join(", ");
@@ -98,6 +100,8 @@ function chatDescriptionFor(t: Thread) {
 
 export function MessagesDropdown() {
   const router = useRouter();
+  const { data: session } = useSession();
+  const isVendor = session?.user?.role === "VENDOR";
   const [open, setOpenState] = useState(false);
 
   // Phones: skip the cramped popover and go straight to the full inbox page
@@ -263,7 +267,7 @@ export function MessagesDropdown() {
             ) : (
               <ul className="divide-y">
                 {threads.map((t) => {
-                  const ctx = contextLine(t);
+                  const ctx = contextLine(t, isVendor);
                   const unread = t.unread || t.unreadCount > 0;
                   return (
                     <li key={t.id}>
@@ -357,7 +361,7 @@ export function MessagesDropdown() {
           directPeerName={activeThread.peerName}
           trigger={<span />}
           title={activeThread.peerName}
-          description={chatDescriptionFor(activeThread)}
+          description={chatDescriptionFor(activeThread, isVendor)}
           contextService={
             activeThread.contextServiceId
               ? {
@@ -378,6 +382,8 @@ export function MessagesDropdown() {
                 }
               : undefined
           }
+          // Booking chats have no saved service: show the booking's service instead
+          contextServiceName={activeThread.serviceName ?? activeThread.contextServiceName ?? undefined}
           contextVendorBusinessName={
             activeThread.contextServiceVendorBusinessName ??
             activeThread.vendorBusinessName ??

@@ -37,6 +37,8 @@ export default function OpenChatButton({
   peerUserId,
   fallbackTitle,
   fallbackDescription,
+  serviceName,
+  vendorName,
   className,
   disabled,
   children,
@@ -46,6 +48,10 @@ export default function OpenChatButton({
   peerUserId?: string | null;
   fallbackTitle: string;
   fallbackDescription?: string;
+  /** The booking's service, shown at the top of the chat ("Enquiry about …") */
+  serviceName?: string;
+  /** The vendor's business name (shown under the service) */
+  vendorName?: string;
   className?: string;
   disabled?: boolean;
   children: ReactNode;
@@ -120,10 +126,12 @@ export default function OpenChatButton({
                 }
               : undefined
           }
+          // Booking chats have no saved service, so fall back to this booking's service
+          contextServiceName={thread?.contextServiceName ?? thread?.serviceName ?? serviceName}
           contextVendorBusinessName={
             thread
-              ? thread.contextServiceVendorBusinessName ?? thread.vendorBusinessName ?? thread.peerName
-              : undefined
+              ? thread.contextServiceVendorBusinessName ?? thread.vendorBusinessName ?? vendorName ?? thread.peerName
+              : vendorName
           }
         />
       )}

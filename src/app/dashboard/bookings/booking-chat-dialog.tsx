@@ -180,17 +180,21 @@ function QuotationCard({
   canRespond,
   busy,
   onRespond,
+  showEvent = true,
 }: {
   q: ChatQuotationPayload
   canRespond: boolean
   busy: boolean
+  /** Event names are private to planners, so vendors don't see them */
+  showEvent?: boolean
   onRespond: (id: string, status: 'ACCEPTED' | 'REJECTED') => void
 }) {
   const showActions = q.status === 'PENDING' && canRespond
   const showPay = q.status === 'ACCEPTED' && canRespond
 
   const rows: { icon: typeof Tag; content: React.ReactNode }[] = []
-  if (q.date || q.booking?.event?.title) {
+  const eventTitle = showEvent ? q.booking?.event?.title : undefined
+  if (q.date || eventTitle) {
     rows.push({
       icon: Calendar,
       content: (
@@ -202,9 +206,9 @@ function QuotationCard({
                 month: 'short',
                 day: 'numeric',
               })
-            : q.booking?.event?.title}
-          {q.date && q.booking?.event?.title && (
-            <span className="text-muted-foreground"> for {q.booking.event.title}</span>
+            : eventTitle}
+          {q.date && eventTitle && (
+            <span className="text-muted-foreground"> for {eventTitle}</span>
           )}
         </>
       ),
@@ -689,8 +693,18 @@ export default function BookingChatDialog({
         body: JSON.stringify(payloadBody),
       })
       if (!res.ok) {
-        const text = await res.text().catch(() => '')
-        throw new Error(text || 'Failed to send message')
+        // Show the server's reason in plain words (not raw JSON), and log the details
+        const data = await res.json().catch(() => null)
+        console.error('[chat] send failed', res.status, data)
+        const reason =
+          typeof data?.error === 'string'
+            ? data.error
+            : res.status === 401 || res.status === 403
+              ? 'You can’t send messages in this chat. Try signing in again.'
+              : res.status >= 500
+                ? 'Your message couldn’t be sent. Please try again in a moment.'
+                : 'Your message couldn’t be sent.'
+        throw new Error(`${reason} (${res.status})`)
       }
       setContent('')
       clearPendingFile()
@@ -892,7 +906,8 @@ export default function BookingChatDialog({
 
         {/* ---------- What this chat is about ---------- */}
         {(() => {
-          const isVendorViewer = currentRole === 'VENDOR'
+          // Vendors can switch the service only in direct enquiries; a booking's service is fixed
+          const isVendorViewer = currentRole === 'VENDOR' && mode === 'direct'
           if (!threadContext && !isVendorViewer) return null
 
           const stripInner = (
@@ -1094,6 +1109,7 @@ export default function BookingChatDialog({
                               m.quotation.receiverId === currentUserId
                             }
                             busy={qActionLoading === m.quotation.id}
+                            showEvent={currentRole !== 'VENDOR'}
                             onRespond={updateQuotationStatus}
                           />
                         )}
