@@ -87,7 +87,16 @@ const attentionTones: Record<AttentionItem["tone"], string> = {
   neutral: "bg-muted text-muted-foreground",
 }
 
-export function AttentionCard({ items, locale }: { items: AttentionItem[]; locale?: Locale }) {
+export function AttentionCard({
+  items,
+  locale,
+  emptyDescription,
+}: {
+  items: AttentionItem[]
+  locale?: Locale
+  /** Planners get their own empty-state text */
+  emptyDescription?: string
+}) {
   const t = dict(locale)
   return (
     <div className="min-w-0 lg:col-span-2">
@@ -109,7 +118,7 @@ export function AttentionCard({ items, locale }: { items: AttentionItem[]; local
             <EmptyState
               icon={<CalendarCheck className="h-5 w-5" />}
               title={t.allCaughtUp}
-              description={t.allCaughtUpDesc}
+              description={emptyDescription ?? t.allCaughtUpDesc}
             />
           </div>
         ) : (
