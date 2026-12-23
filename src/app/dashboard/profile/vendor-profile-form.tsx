@@ -25,6 +25,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { SOCIAL_PLATFORMS, type SocialKey } from "@/lib/social-links"
 import { SocialIcon } from "@/components/social-links"
 import { BUSINESS_TYPES } from "@/lib/business-types"
+import { MALAYSIAN_STATES, normalizeState } from "@/lib/malaysia-states"
 
 const MAX_PHOTOS = 8
 const MIN_PHOTOS = 3
@@ -543,14 +544,52 @@ export default function VendorProfileForm({
           <div style={twoCol}>
             <div style={field}>
               <Label htmlFor="location">Location</Label>
-              <Input
-                id="location"
-                value={values.location}
-                onChange={(e) => set("location", e.target.value)}
-                placeholder="e.g. Kuala Lumpur"
-                required
-                maxLength={120}
-              />
+              {(() => {
+                // an old free-text location (e.g. "Bangsar") stays as an option until changed.
+                const current = normalizeState(values.location) ?? values.location
+                const legacy = current && !(MALAYSIAN_STATES as readonly string[]).includes(current)
+                return (
+                  <div style={{ position: "relative" }}>
+                    <select
+                      id="location"
+                      value={current}
+                      onChange={(e) => set("location", e.target.value)}
+                      required
+                      className="border-input bg-transparent text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] border"
+                      style={{
+                        width: "100%",
+                        height: 36,
+                        borderRadius: 8,
+                        padding: "0 36px 0 12px",
+                        appearance: "none",
+                        WebkitAppearance: "none",
+                        cursor: "pointer",
+                      }}
+                    >
+                      <option value="">Select a state</option>
+                      {legacy && <option value={current}>{current}</option>}
+                      {MALAYSIAN_STATES.map((state) => (
+                        <option key={state} value={state}>
+                          {state}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown
+                      aria-hidden="true"
+                      className="text-muted-foreground"
+                      style={{
+                        position: "absolute",
+                        right: 12,
+                        top: "50%",
+                        transform: "translateY(-50%)",
+                        width: 16,
+                        height: 16,
+                        pointerEvents: "none",
+                      }}
+                    />
+                  </div>
+                )
+              })()}
             </div>
             <div style={field}>
               <Label htmlFor="occasions">Occasions</Label>

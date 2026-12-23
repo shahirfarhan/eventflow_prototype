@@ -62,7 +62,7 @@ const MALAYSIAN_STATES = [
   "Melaka",
   "Negeri Sembilan",
   "Pahang",
-  "Penang",
+  "Pulau Pinang",
   "Perak",
   "Perlis",
   "Putrajaya",

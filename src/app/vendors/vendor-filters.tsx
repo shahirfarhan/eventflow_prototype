@@ -15,6 +15,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ChevronDown } from "lucide-react";
+import { MALAYSIAN_STATES } from "@/lib/malaysia-states";
 
 import {
   Select,
@@ -106,15 +108,29 @@ export default function VendorFilters({
             />
           </div>
 
-          {/* Location */}
+          {/* Location: the same states vendors choose from */}
           <div className="space-y-2">
-            <Label>Location</Label>
-            <Input
-              type="text"
-              name="location"
-              defaultValue={location || ""}
-              placeholder="City or area"
-            />
+            <Label htmlFor="filter-location">Location</Label>
+            <div className="relative">
+              <select
+                id="filter-location"
+                name="location"
+                defaultValue={location || ""}
+                className="h-11 w-full rounded-md border border-input bg-transparent pl-3 pr-10 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                style={{ appearance: "none", WebkitAppearance: "none" }}
+              >
+                <option value="">Any location</option>
+                {MALAYSIAN_STATES.map((state) => (
+                  <option key={state} value={state}>
+                    {state}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Vendors based in this state, or who travel there.
+            </p>
           </div>
 
           {/* Guests / Event Type */}

@@ -11,6 +11,7 @@ import { SaveVendorButton } from "@/components/save-vendor-button";
 import { DashboardNav } from "@/components/dashboard/dashboard-nav";
 import LoadMoreGrid from "./load-more-grid";
 import { getT } from "@/lib/i18n-server";
+import { normalizeState, stateNames } from "@/lib/malaysia-states";
 
 export const dynamic = "force-dynamic";
 
@@ -83,11 +84,21 @@ export default async function VendorsPage({
     ];
   }
 
-  if (location && location.trim().length > 0) {
-    where.location = {
-      contains: location,
-      mode: "insensitive",
-    };
+  // Location = one of our states. A vendor matches if they're BASED there,
+  // or any of their services lists it under "Locations covered".
+  // (Kept in AND so it works together with the search box's OR above.)
+  const state = normalizeState(location);
+  if (state) {
+    const names = stateNames(state);
+    where.AND = [
+      ...(where.AND ?? []),
+      {
+        OR: [
+          ...names.map((n) => ({ location: { contains: n, mode: "insensitive" } })),
+          { services: { some: { locationsCovered: { hasSome: names } } } },
+        ],
+      },
+    ];
   }
 
   if (
@@ -182,7 +193,16 @@ export default async function VendorsPage({
     ? await Promise.all([
         role === "VENDOR"
           ? prisma.booking.count({
-              where: { vendor: { userId: session!.user!.id }, status: "PENDING" },
+              where: {
+                vendor: { userId: session!.user!.id },
+                status: "PENDING",
+                // Same as the dashboard: only requests whose date hasn't passed
+                date: {
+                  gte: new Date(
+                    `${new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kuala_Lumpur" })}T00:00:00+08:00`,
+                  ),
+                },
+              },
             })
           : Promise.resolve(0),
         prisma.message.count({
