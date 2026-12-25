@@ -1,16 +1,17 @@
 import { prisma } from "@/lib/prisma";
-import { MapPin, Star } from "lucide-react";
+import { MapPin, Star, X } from "lucide-react";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import VendorFilters from "@/app/vendors/vendor-filters";
+import VendorSearch from "./vendor-search";
+import CategoryChips from "./category-chips";
+import SortSelect from "./sort-select";
+import { BUSINESS_TYPES } from "@/lib/business-types";
 import { auth } from "@/auth";
 import { buttonVariants } from "@/components/ui/button"
 import { SaveVendorButton } from "@/components/save-vendor-button";
 import { DashboardNav } from "@/components/dashboard/dashboard-nav";
 import LoadMoreGrid from "./load-more-grid";
-import { getT } from "@/lib/i18n-server";
+import { getLocale, getT } from "@/lib/i18n-server";
 import { normalizeState, stateNames } from "@/lib/malaysia-states";
 
 export const dynamic = "force-dynamic";
@@ -27,6 +28,8 @@ export default async function VendorsPage({
     date?: string;
     guests?: string;
     type?: string;
+    /** "price_asc" | "price_desc" (empty = default order) */
+    sort?: string;
   }>;
 }) {
   const {
@@ -38,6 +41,7 @@ export default async function VendorsPage({
     date,
     guests,
     type,
+    sort,
   } = await searchParams;
 
   // ============================================================
@@ -87,6 +91,7 @@ export default async function VendorsPage({
   // Location = one of our states. A vendor matches if they're BASED there,
   // or any of their services lists it under "Locations covered".
   // (Kept in AND so it works together with the search box's OR above.)
+  // Also matches other spellings, e.g. "Penang" finds vendors saved as "Pulau Pinang".
   const state = normalizeState(location);
   if (state) {
     const names = stateNames(state);
@@ -126,7 +131,14 @@ export default async function VendorsPage({
   // GET SESSION
   // ============================================================
 
-  const [session, t] = await Promise.all([auth(), getT()]);
+  const [session, t, locale, totalApproved] = await Promise.all([
+    auth(),
+    getT(),
+    getLocale(),
+    // "63 approved vendors" under the title (everyone, before any filter)
+    prisma.vendorProfile.count({ where: { user: { vendorStatus: "APPROVED" } } }),
+  ]);
+  const L = PAGE_TEXT[locale === "ms" ? "ms" : "en"];
 
   // ============================================================
   // GET VENDORS
@@ -164,6 +176,20 @@ export default async function VendorsPage({
     }
     return true;
   });
+
+  // Sort by each vendor's lowest service price. Vendors with no services go last.
+  const lowestPrice = (v: (typeof vendors)[number]) =>
+    v.services.length ? Math.min(...v.services.map((s) => s.basePrice)) : null;
+  if (sort === "price_asc" || sort === "price_desc") {
+    shownVendors.sort((a, b) => {
+      const pa = lowestPrice(a);
+      const pb = lowestPrice(b);
+      if (pa === null && pb === null) return 0;
+      if (pa === null) return 1;
+      if (pb === null) return -1;
+      return sort === "price_asc" ? pa - pb : pb - pa;
+    });
+  }
 
   // ============================================================
   // GET CATEGORIES
@@ -219,10 +245,53 @@ export default async function VendorsPage({
     distinct: ["category"],
   });
 
-  const categories = [
-    "All",
-    ...allVendors.map((v) => v.category).filter(Boolean),
-  ];
+  // Chips: the official business types that have at least one approved vendor
+  const present = new Set(allVendors.map((v) => v.category).filter(Boolean));
+  const categories = ["All", ...(BUSINESS_TYPES as readonly string[]).filter((c) => present.has(c))];
+
+  /* ---------- Links that keep the current search ---------- */
+  const current: Record<string, string | undefined> = {
+    q, category, location, date, minPrice, maxPrice, guests, type, sort,
+  };
+  const hrefWith = (changes: Record<string, string | undefined>) => {
+    const params = new URLSearchParams();
+    for (const [k, v] of Object.entries({ ...current, ...changes })) {
+      if (v && v.trim() && !(k === "category" && v === "All")) params.set(k, v);
+    }
+    const qs = params.toString();
+    return qs ? `/vendors?${qs}` : "/vendors";
+  };
+
+  /* ---------- Active filters (removable chips) ---------- */
+  const rm = (n: string) => `RM ${Number(n).toLocaleString("en-MY")}`;
+  const priceLabel =
+    minPrice && maxPrice
+      ? `${rm(minPrice)} – ${rm(maxPrice)}`
+      : minPrice
+        ? `${L.from} ${rm(minPrice)}`
+        : maxPrice
+          ? `${L.upTo} ${rm(maxPrice)}`
+          : null;
+  const activeFilters = [
+    q?.trim() ? { key: "q", label: `“${q.trim()}”`, href: hrefWith({ q: undefined }) } : null,
+    location ? { key: "location", label: normalizeState(location) ?? location, href: hrefWith({ location: undefined }) } : null,
+    date
+      ? {
+          key: "date",
+          label: new Date(`${date}T12:00:00`).toLocaleDateString(locale === "ms" ? "ms-MY" : "en-GB", {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+          }),
+          href: hrefWith({ date: undefined }),
+        }
+      : null,
+    priceLabel ? { key: "price", label: priceLabel, href: hrefWith({ minPrice: undefined, maxPrice: undefined }) } : null,
+    guests ? { key: "guests", label: L.guests(guests), href: hrefWith({ guests: undefined }) } : null,
+    type ? { key: "type", label: type, href: hrefWith({ type: undefined }) } : null,
+  ].filter((f): f is { key: string; label: string; href: string } => f !== null);
+  // The number on the Filters button (the search text itself isn't a filter)
+  const filterCount = activeFilters.filter((f) => f.key !== "q").length;
 
   // ============================================================
   // PAGE
@@ -254,12 +323,12 @@ export default async function VendorsPage({
 
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight">
-            {t.vendors.title}
+          <h1 className="font-display text-[32px] font-extrabold leading-[1.1] tracking-tight md:text-5xl">
+            {L.title}
           </h1>
 
-          <p className="mt-2 text-muted-foreground">
-            {t.vendors.subtitle}
+          <p className="mt-2 text-[15px] text-muted-foreground md:text-lg">
+            {L.subtitle(totalApproved)}
           </p>
         </div>
 
@@ -276,77 +345,77 @@ export default async function VendorsPage({
           SEARCH + FILTERS
       ======================================================== */}
 
-      <div className="mt-10">
-        <form
-          action="/vendors"
-          method="GET"
-          className="flex flex-col gap-3 lg:flex-row lg:items-center"
-        >
-          <Input
-            type="search"
-            name="q"
-            placeholder={t.vendors.searchPlaceholder}
-            defaultValue={q || ""}
-            className="h-12 flex-1 rounded-xl"
-          />
-
-          {category && category !== "All" && (
-            <input
-              type="hidden"
-              name="category"
-              value={category}
-            />
-          )}
-
-          <Button
-            type="submit"
-            size="lg"
-            className="h-12"
-          >
-            {t.vendors.searchButton}
-          </Button>
-
-          <VendorFilters
-            category={category}
-            minPrice={minPrice}
-            maxPrice={maxPrice}
-            location={location}
-            date={date}
-            guests={guests}
-            type={type}
-          />
-        </form>
+      <div className="mt-6 md:mt-8">
+        <VendorSearch
+          q={q}
+          category={category}
+          location={location}
+          date={date}
+          minPrice={minPrice}
+          maxPrice={maxPrice}
+          guests={guests}
+          type={type}
+          sort={sort}
+          filterCount={filterCount}
+          locale={locale === "ms" ? "ms" : "en"}
+        />
       </div>
 
       {/* ========================================================
-          CATEGORY FILTERS
+          CATEGORIES (one row, scrolls sideways)
       ======================================================== */}
 
-      <div className="mt-6 flex flex-wrap gap-2">
-        {categories.map((cat) => (
-          <Link
-            key={cat}
-            href={
-              cat === "All"
-                ? "/vendors"
-                : `/vendors?category=${encodeURIComponent(cat)}`
-            }
-          >
-            <Button
-              variant={
-                category === cat ||
-                (!category && cat === "All")
-                  ? "default"
-                  : "outline"
-              }
-              size="sm"
-              className="rounded-full"
+      <div className="mt-5 md:mt-7">
+        <CategoryChips
+          items={categories.map((cat) => ({
+            // "All" is the filter's value; only its label is translated
+            label: cat === "All" ? t.vendors.all : cat,
+            href: hrefWith({ category: cat === "All" ? undefined : cat }),
+            active: category === cat || (!category && cat === "All"),
+          }))}
+        />
+      </div>
+
+      {/* ========================================================
+          ACTIVE FILTERS · RESULT COUNT · SORT
+      ======================================================== */}
+
+      <div className="mt-5 flex flex-col gap-3 border-t border-border pt-4 md:mt-7 md:flex-row md:items-center md:justify-between md:gap-4 md:pt-5">
+        {activeFilters.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="mr-1 hidden text-sm text-muted-foreground md:inline">{L.filteringBy}</span>
+            {activeFilters.map((f) => (
+              <Link
+                key={f.key}
+                href={f.href}
+                aria-label={L.remove(f.label)}
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#F3C7A8] bg-[#FDF1E8] pl-3.5 pr-2.5 text-sm font-semibold text-[#9A3B0E] transition-colors hover:bg-[#FBE4D3]"
+              >
+                {f.label}
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            ))}
+            <Link
+              href={category && category !== "All" ? `/vendors?category=${encodeURIComponent(category)}` : "/vendors"}
+              className="ml-1 text-sm font-semibold text-muted-foreground underline underline-offset-4 hover:text-foreground"
             >
-              {/* "All" is the filter's value; only its label is translated */}
-              {cat === "All" ? t.vendors.all : cat}
-            </Button>
-          </Link>
-        ))}
+              {L.clearAll}
+            </Link>
+          </div>
+        ) : (
+          <span className="hidden md:block" />
+        )}
+
+        <div className="flex items-center justify-between gap-4 md:justify-end">
+          <span className="text-sm text-muted-foreground md:text-[15px]">
+            <b className="font-semibold text-foreground">{shownVendors.length.toLocaleString()}</b>{" "}
+            {L.vendorsWord(shownVendors.length)}
+          </span>
+          <SortSelect
+            sort={sort}
+            labels={{ sortBy: L.sortBy, default: L.sortDefault, low: L.priceLow, high: L.priceHigh }}
+          />
+        </div>
       </div>
 
       {/* ========================================================
@@ -363,7 +432,7 @@ export default async function VendorsPage({
         // Phones: 2 columns, 10 at a time with "Load more". Desktop: 3 columns, all of them.
         // The key resets back to 10 whenever the search or filters change.
         <LoadMoreGrid
-          key={JSON.stringify({ category, q, minPrice, maxPrice, location, date, guests, type })}
+          key={JSON.stringify({ category, q, minPrice, maxPrice, location, date, guests, type, sort })}
           pageSize={10}
           className="mt-8 grid grid-cols-2 gap-3 md:mt-10 md:grid-cols-3 md:gap-6"
         >
@@ -533,3 +602,42 @@ export default async function VendorsPage({
     </section>
   );
 }
+
+/* ================================================================
+   PAGE TEXT (English / Bahasa Melayu)
+================================================================ */
+
+const PAGE_TEXT = {
+  en: {
+    title: "Find your vendors",
+    subtitle: (n: number) =>
+      `${n.toLocaleString()} approved vendor${n === 1 ? "" : "s"} across Malaysia: photographers, caterers, venues and more.`,
+    filteringBy: "Filtering by",
+    remove: (label: string) => `Remove filter: ${label}`,
+    clearAll: "Clear all",
+    from: "From",
+    upTo: "Up to",
+    guests: (n: string) => `${n} guests`,
+    vendorsWord: (n: number) => (n === 1 ? "vendor" : "vendors"),
+    sortBy: "Sort:",
+    sortDefault: "Default",
+    priceLow: "Price: low to high",
+    priceHigh: "Price: high to low",
+  },
+  ms: {
+    title: "Cari vendor anda",
+    subtitle: (n: number) =>
+      `${n.toLocaleString()} vendor yang diluluskan di seluruh Malaysia: jurugambar, katerer, dewan dan banyak lagi.`,
+    filteringBy: "Ditapis mengikut",
+    remove: (label: string) => `Buang penapis: ${label}`,
+    clearAll: "Kosongkan semua",
+    from: "Dari",
+    upTo: "Sehingga",
+    guests: (n: string) => `${n} tetamu`,
+    vendorsWord: () => "vendor",
+    sortBy: "Susun:",
+    sortDefault: "Lalai",
+    priceLow: "Harga: rendah ke tinggi",
+    priceHigh: "Harga: tinggi ke rendah",
+  },
+};
